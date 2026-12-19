@@ -1,5 +1,5 @@
 export const messages={
-  fr:{
+  fr:{bmiSexLabel:'Sexe (facultatif, pour les calories)',
     bilanTab:'IMC',bilanHeading:'Votre IMC, en clair.',bilanIntro:'Un résultat simple, son explication et une prochaine étape adaptée.',bilanSubmit:'Comprendre mon résultat',
     bilanMethod:'L’IMC est le poids en kg divisé par la taille en mètres au carré. La catégorie est calculée avant l’arrondi. L’âge et la musculature donnent du contexte, sans changer la formule.',
     bilanNote:'L’IMC ne suffit pas pour savoir si vous êtes en bonne forme : il ne mesure ni votre endurance, ni votre force, ni votre santé globale.',
@@ -19,7 +19,7 @@ export const messages={
     photoSaved:'Photo enregistrée. Elle est maintenant visible sur le site.',
     photoSavedDraft:'Photo enregistrée. Vos autres modifications restent à enregistrer.'
   },
-  en:{
+  en:{bmiSexLabel:'Sex (optional, for calories)',
     bilanTab:'BMI',bilanHeading:'Your BMI, explained.',bilanIntro:'A clear result, what it means and a useful next step.',bilanSubmit:'Understand my result',
     bilanMethod:'BMI is weight in kg divided by height in metres squared. The category is calculated before rounding. Age and muscle mass add context without changing the formula.',
     bilanNote:'BMI cannot tell whether you are fit overall: it does not measure endurance, strength or overall health.',
@@ -39,11 +39,11 @@ export const messages={
     photoSaved:'Photo saved. It is now visible on the website.',
     photoSavedDraft:'Photo saved. Your other changes are still unsaved.'
   },
-  ar:{
+  ar:{bmiSexLabel:'الجنس (اختياري لحساب السعرات)',
     bilanTab:'مؤشر كتلة الجسم',bilanHeading:'مؤشر كتلة جسمك، بوضوح.',bilanIntro:'نتيجة واضحة، وشرح لمعناها، وخطوة تالية مفيدة.',bilanSubmit:'افهم نتيجتي',
     bilanMethod:'يُحسب المؤشر بقسمة الوزن بالكيلوغرام على مربع الطول بالمتر. تُحدّد الفئة قبل تقريب الرقم. يضيف العمر والعضلات معلومات للتفسير دون تغيير المعادلة.',
     bilanNote:'لا يكفي المؤشر لمعرفة لياقتك العامة؛ فهو لا يقيس التحمّل أو القوة أو الصحة بشكل شامل.',
-    bmiReferenceBand:'النطاق المرجعي: من ١٨٫٥ إلى أقل من ٢٥.',bmiNextTitle:'خطوتك التالية',bmiScaleLabel:'مؤشر كتلة الجسم {value}: {category}.',
+    bmiReferenceBand:'النطاق المرجعي: من 18.5 إلى أقل من 25.',bmiNextTitle:'خطوتك التالية',bmiScaleLabel:'مؤشر كتلة الجسم {value}: {category}.',
     bmiRoundingNote:'الرقم المعروض مُقرّب. قرب الحدود بين الفئات، تُحدّد الفئة باستعمال القيمة الدقيقة.',
     categoryReference:'الوزن ضمن النطاق المرجعي',
     bmiMeaningUnder:'وزنك أقل من النطاق المرجعي لطولك. تحتاج هذه النتيجة إلى تفسير يأخذ ظروفك الشخصية في الحسبان.',
@@ -54,8 +54,8 @@ export const messages={
     bmiNextReference:'حافظ على لياقتك بنشاط منتظم وعادات تناسب حياتك اليومية.',
     bmiNextOver:'اطلب تفسير النتيجة حسب حالتك. يمكن لربيع مساعدتك على بناء نشاط تدريجي ومنتظم.',
     bmiNextObesity:'يمكن لمختص في الصحة إكمال هذا التقييم ومساعدتك على اختيار نشاط يناسبك وبإيقاعك.',
-    photoHint:'JPG أو PNG أو WebP · حتى ٢٠ ميغابايت. تُحسّن الصورة وتُحفظ تلقائيًا. لتعديل موضع الصورة، استخدم حفظ التغييرات.',
-    photoInvalid:'اختر صورة JPG أو PNG أو WebP بحجم لا يتجاوز ٢٠ ميغابايت.',
+    photoHint:'JPG أو PNG أو WebP · حتى 20 ميغابايت. تُحسّن الصورة وتُحفظ تلقائيًا. لتعديل موضع الصورة، استخدم حفظ التغييرات.',
+    photoInvalid:'اختر صورة JPG أو PNG أو WebP بحجم لا يتجاوز 20 ميغابايت.',
     photoSaved:'تم حفظ الصورة، وهي ظاهرة الآن على الموقع.',
     photoSavedDraft:'تم حفظ الصورة. ما زالت تغييراتك الأخرى غير محفوظة.'
   }

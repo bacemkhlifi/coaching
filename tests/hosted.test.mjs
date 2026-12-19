@@ -61,7 +61,7 @@ test('hosted full document saves, backups, ETag conflicts and photos persist acr
   assert.equal((await(await app.request('/api/content',{},nextDeploy)).json()).languages.fr.intro,draft.languages.fr.intro);
   const photo=await app.request(url,{},nextDeploy);assert.equal(photo.headers.get('content-type'),'image/png');assert.deepEqual(Buffer.from(await photo.arrayBuffer()),image);
   const sharedHtml=await(await app.request('/',{},nextDeploy)).text();
-  assert.ok(sharedHtml.includes('property="og:image" content="https://coach.example'+url+'"'));
+  assert.ok(sharedHtml.includes('property="og:image" content="https://coach.example/assets/rabii.png"'));
   assert.ok(sharedHtml.includes('property="og:description" content="Présentation enregistrée en ligne."'));
   assert.equal((await app.request('/',{method:'HEAD'},nextDeploy)).headers.get('content-type'),'text/html; charset=utf-8');
   const store=app.stores.get('rk-coach-production');assert.equal([...store.values.keys()].filter(key=>key.startsWith('backups/')).length,1);

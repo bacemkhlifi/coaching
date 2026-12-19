@@ -52,7 +52,7 @@ Références : [Catégories IMC du CDC](https://www.cdc.gov/bmi/adult-calculator
 
 ## Aperçu des liens partagés
 
-La page d’accueil contient des métadonnées Open Graph et Twitter dans sa réponse HTML, lisibles sans JavaScript. Le titre et la description suivent le contenu français enregistré. Un portrait JPG ou PNG enregistré devient l’image de partage ; sinon, une image de marque PNG de 1 200 × 630 pixels est utilisée. Ces images sont publiques et ne demandent pas de connexion.
+La page d’accueil contient des métadonnées Open Graph et Twitter dans sa réponse HTML, lisibles sans JavaScript. Le titre et la description suivent le contenu français enregistré. Le portrait fixe dist/assets/rabii.png sert de photo principale et d’image de partage.
 
 Messenger et Facebook conservent parfois un ancien aperçu en cache. Le [Sharing Debugger de Meta](https://developers.facebook.com/tools/debug/) permet de demander une nouvelle lecture du lien. Aucun message n’est envoyé automatiquement pour tester le partage.
 

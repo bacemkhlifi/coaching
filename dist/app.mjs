@@ -18,8 +18,11 @@ function renderContent(){
   document.querySelectorAll('[data-content]').forEach(node=>node.textContent=copy[node.dataset.content]||'');
   document.querySelectorAll('[data-contact-label]').forEach(node=>node.textContent=copy.buttonLabel);
   $('qualifications').hidden=!copy.qualifications;
-  for(const [id,field]of [['hero-photo','hero'],['about-photo','about']]){const image=$(id);image.src=content.coach[field+'Image'];image.style.objectPosition=content.coach[field+'Position'];image.alt=content.coach[field+'Image'].startsWith('/assets/')?t('portraitPlaceholder'):content.coach.name;}
-  $('portrait-disclosure').hidden=!content.coach.heroImage.startsWith('/assets/');
+  $('hero-photo').style.objectPosition=content.coach.heroPosition;
+  const about=$('about-photo');
+  about.src=content.coach.aboutImage;
+  about.style.objectPosition=content.coach.aboutPosition;
+  about.alt=about.src.includes('/assets/')?t('portraitPlaceholder'):content.coach.name;
   $('contact-pending').hidden=!!content.contact.whatsapp;document.querySelectorAll('[data-whatsapp]').forEach(link=>whatsappLink(link));
   const list=$('program-list');list.replaceChildren();
   copy.programs.forEach((program,index)=>{
@@ -41,7 +44,7 @@ function renderResult(){
   const result=results[activeCalculator];$('result-empty').hidden=!!result;$('result-content').hidden=!result;if(!result)return;
   const metrics=$('result-metrics'),notes=$('result-notes');metrics.replaceChildren();notes.replaceChildren();
   $('bmi-summary').hidden=activeCalculator!=='bilan';
-  const format=(number,digits=0)=>new Intl.NumberFormat(language==='ar'?'ar-TN-u-nu-arab':language==='fr'?'fr-FR':'en-GB',{minimumFractionDigits:digits,maximumFractionDigits:digits}).format(number);
+  const format=(number,digits=0)=>new Intl.NumberFormat(language==='ar'?'ar-TN-u-nu-latn':language==='fr'?'fr-FR':'en-GB',{minimumFractionDigits:digits,maximumFractionDigits:digits}).format(number);
   const metric=(label,value,unit='')=>{const block=document.createElement('div');for(const [className,text]of [['metric-label',label],['metric-value',value],['metric-unit',unit]]){if(!text)continue;const node=document.createElement('p');node.className=className;node.textContent=text;block.append(node);}metrics.append(block);};
   const note=text=>{const node=document.createElement('p');node.textContent=text;notes.append(node);};
   if(activeCalculator==='calorie'){metric(t('calorieResultLabel'),'≈ '+format(result.value),t('calorieUnit'));note(t('calorieCategory'));note(t('calorieExplanation'));return;}
@@ -64,7 +67,7 @@ for(const [type,form]of Object.entries(forms)){
     event.preventDefault();const raw=Object.fromEntries(new FormData(form)),checked=validateMeasurements(raw,type);errors[type]=checked.errors;renderErrors(type);
     if(!checked.valid){results[type]=null;renderResult();form.querySelector('[aria-invalid=true]')?.focus();return;}
     results[type]=type==='bilan'?calculateBilan(checked.values):estimateCalories(checked.values);renderResult();
-    const other=forms[type==='bilan'?'calorie':'bilan'];for(const field of ['weight','height','age'])if(!other.elements[field].value)other.elements[field].value=raw[field];
+    const other=forms[type==='bilan'?'calorie':'bilan'];for(const field of ['weight','height','age','sex'])if(!other.elements[field].value)other.elements[field].value=raw[field];
     if(matchMedia('(max-width:650px)').matches)$('result-content').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth',block:'nearest'});
   });
   const change=event=>{if(event.target.name&&errors[type][event.target.name]){delete errors[type][event.target.name];renderErrors(type);}if(results[type]){results[type]=null;renderResult();}};form.addEventListener('input',change);form.addEventListener('change',change);
