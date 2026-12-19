@@ -2,3 +2,9 @@ node_modules/
 .sites-runtime/
 *.log
 qa/
+.local-data/
+.qa-data/
+.netlify/
+.env
+.env.*
+.openai/

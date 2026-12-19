@@ -1,122 +1,67 @@
-import {translations} from './translations.mjs';
-import {calculateBmi,estimateCalories,validateMeasurements} from './calculators.mjs';
-import {siteConfig} from './site-config.mjs';
-
-let language='fr';
-try { const preferred=localStorage.getItem('elan-language'); if(Object.hasOwn(translations,preferred)) language=preferred; } catch {}
-let activeCalculator='bmi';
-const results={bmi:null,calorie:null};
-const errors={bmi:{},calorie:{}};
-const forms={bmi:document.getElementById('bmi-form'),calorie:document.getElementById('calorie-form')};
-const getText=key=>translations[language][key];
-
-function renderErrors(type) {
-  const form=forms[type];
-  form.querySelectorAll('input,select').forEach(input=>{
-    const key=errors[type][input.name];
-    const message=document.getElementById(input.id+'-error');
-    message.hidden=!key;
-    message.textContent=key?getText(key):'';
-    if(key) input.setAttribute('aria-invalid','true'); else input.removeAttribute('aria-invalid');
+import {translations} from './ui.mjs';
+import {currentLanguage,applyLanguage} from './locale.mjs';
+import {calculateBilan,estimateCalories,validateMeasurements} from './calculators.mjs';
+let language=currentLanguage(),content=null,activeCalculator='bilan';
+const results={bilan:null,calorie:null},errors={bilan:{},calorie:{}};
+const forms={bilan:document.getElementById('bmi-form'),calorie:document.getElementById('calorie-form')};
+const $=id=>document.getElementById(id),t=key=>translations[language][key];
+const icons=['<path d="m5 25 9-11 6 6 8-13M22 7h6v6"/>','<circle cx="16" cy="16" r="11"/><circle cx="16" cy="16" r="5"/><path d="M16 2v4M16 26v4M2 16h4M26 16h4"/>','<path d="M9 16h14M4 11v10M9 7v18M23 7v18M28 11v10"/>'];
+function whatsappLink(link,program=''){
+  const phone=content?.contact.whatsapp||'';
+  if(!phone){link.removeAttribute('href');link.setAttribute('aria-disabled','true');link.removeAttribute('target');return;}
+  const message=content.languages[language].whatsappMessage+(program?'\n'+program:'');
+  link.href='https://wa.me/'+phone+'?'+new URLSearchParams({text:message});link.target='_blank';link.rel='noopener noreferrer';link.removeAttribute('aria-disabled');
+}
+function renderContent(){
+  if(!content)return;const copy=content.languages[language];document.title=content.coach.name+' — '+t('brandSubtitle');document.querySelector('meta[name=description]').content=copy.intro;
+  document.querySelectorAll('[data-coach-name]').forEach(node=>node.textContent=content.coach.name);
+  document.querySelectorAll('[data-content]').forEach(node=>node.textContent=copy[node.dataset.content]||'');
+  document.querySelectorAll('[data-contact-label]').forEach(node=>node.textContent=copy.buttonLabel);
+  $('qualifications').hidden=!copy.qualifications;
+  for(const [id,field]of [['hero-photo','hero'],['about-photo','about']]){const image=$(id);image.src=content.coach[field+'Image'];image.style.objectPosition=content.coach[field+'Position'];image.alt=content.coach[field+'Image'].startsWith('/assets/')?t('portraitPlaceholder'):content.coach.name;}
+  $('portrait-disclosure').hidden=!content.coach.heroImage.startsWith('/assets/');
+  $('contact-pending').hidden=!!content.contact.whatsapp;document.querySelectorAll('[data-whatsapp]').forEach(link=>whatsappLink(link));
+  const list=$('program-list');list.replaceChildren();
+  copy.programs.forEach((program,index)=>{
+    const card=document.createElement('article');card.className='program-card'+(index===1?' featured':'');
+    const icon=document.createElement('div');icon.className='program-icon';icon.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true">'+icons[index]+'</svg>';
+    const heading=document.createElement('h3'),description=document.createElement('p');heading.textContent=program.title;description.textContent=program.description;card.append(icon,heading,description);
+    if(program.price){const price=document.createElement('span');price.className='program-price';price.textContent=program.price;card.append(price);}
+    const link=document.createElement('a');link.textContent=t('programContact');whatsappLink(link,program.title);card.append(link);list.append(card);
   });
-  document.getElementById(type+'-feedback').textContent=Object.keys(errors[type]).length ? getText('errorForm') : '';
+  const faqs=$('faq-list');faqs.replaceChildren();for(const item of copy.faq){const details=document.createElement('details'),summary=document.createElement('summary'),answer=document.createElement('p');details.className='faq-item';summary.textContent=item.question;answer.textContent=item.answer;details.append(summary,answer);faqs.append(details);}
+  for(const [id,key]of [['programs','programs'],['approach','about'],['faq','faq']])$(id).hidden=!content.sections[key];
+  $('tools').hidden=!content.sections.bilan&&!content.sections.calories;
+  document.querySelectorAll('.desktop-nav a').forEach(link=>{const target=link.getAttribute('href').slice(1);link.hidden=$(target).hidden;});
+  document.querySelector('[data-calculator=bilan]').hidden=!content.sections.bilan;document.querySelector('[data-calculator=calorie]').hidden=!content.sections.calories;
+  if((activeCalculator==='bilan'&&!content.sections.bilan)||(activeCalculator==='calorie'&&!content.sections.calories))setCalculator(content.sections.bilan?'bilan':'calorie');
 }
-
-function renderResult() {
-  const result=results[activeCalculator];
-  document.getElementById('result-empty').hidden=!!result;
-  const content=document.getElementById('result-content');
-  content.hidden=!result;
-  if(!result) return;
-  const isBmi=activeCalculator==='bmi';
-  const formatter=new Intl.NumberFormat(language==='ar'?'ar-TN-u-nu-arab':language==='fr'?'fr-FR':'en-GB',{minimumFractionDigits:isBmi?1:0,maximumFractionDigits:isBmi?1:0});
-  document.getElementById('result-label').textContent=getText(isBmi?'bmiResultLabel':'calorieResultLabel');
-  document.getElementById('result-number').textContent=(isBmi?'':'≈ ')+formatter.format(result.value);
-  document.getElementById('result-unit').textContent=getText(isBmi?'bmiUnit':'calorieUnit');
-  document.getElementById('result-category').textContent=getText(isBmi?result.category:'calorieCategory');
-  document.getElementById('result-explanation').textContent=getText(isBmi?'bmiExplanation':'calorieExplanation');
+function renderErrors(type){const form=forms[type];for(const input of form.querySelectorAll('input:not([type=checkbox]),select')){const key=errors[type][input.name],message=$(input.id+'-error');message.hidden=!key;message.textContent=key?t(key):'';if(key)input.setAttribute('aria-invalid','true');else input.removeAttribute('aria-invalid');}$(type+'-feedback').textContent=Object.keys(errors[type]).length?t('errorForm'):'';}
+function renderResult(){
+  const result=results[activeCalculator];$('result-empty').hidden=!!result;$('result-content').hidden=!result;if(!result)return;
+  const metrics=$('result-metrics'),notes=$('result-notes');metrics.replaceChildren();notes.replaceChildren();
+  const format=(number,digits=0)=>new Intl.NumberFormat(language==='ar'?'ar-TN-u-nu-arab':language==='fr'?'fr-FR':'en-GB',{minimumFractionDigits:digits,maximumFractionDigits:digits}).format(number);
+  const metric=(label,value,unit='')=>{const block=document.createElement('div');for(const [className,text]of [['metric-label',label],['metric-value',value],['metric-unit',unit]]){if(!text)continue;const node=document.createElement('p');node.className=className;node.textContent=text;block.append(node);}metrics.append(block);};
+  const note=text=>{const node=document.createElement('p');node.textContent=text;notes.append(node);};
+  if(activeCalculator==='calorie'){metric(t('calorieResultLabel'),'≈ '+format(result.value),t('calorieUnit'));note(t('calorieCategory'));note(t('calorieExplanation'));return;}
+  metric(t('bmiMetric'),format(result.value,1));
+  if(result.waistRatio!==null){metric(t('waistMetric'),format(result.waistRatio,2));note(t('waistPercent').replace('{value}',format(result.waistRatio*100)));}
+  note(t('bilanNote'));if(result.older)note(t('olderNote'));if(result.muscular)note(t('muscleNote'));if(result.waistUnavailable)note(t('waistUnavailableNote'));
 }
-
-function setLanguage(next,persist=true) {
-  if(!Object.hasOwn(translations,next)) return;
-  language=next;
-  document.documentElement.lang=next;
-  document.documentElement.dir=next==='ar'?'rtl':'ltr';
-  document.title=getText('pageTitle');
-  document.querySelector('meta[name="description"]').content=getText('pageDescription');
-  document.querySelectorAll('[data-i18n]').forEach(element=>{element.innerHTML=getText(element.dataset.i18n);});
-  document.querySelectorAll('[data-i18n-aria]').forEach(element=>element.setAttribute('aria-label',getText(element.dataset.i18nAria)));
-  document.querySelectorAll('[data-i18n-alt]').forEach(element=>element.alt=getText(element.dataset.i18nAlt));
-  document.querySelectorAll('[data-language]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.language===next)));
-  Object.keys(forms).forEach(renderErrors);
-  renderResult();
-  if(persist) try {localStorage.setItem('elan-language',next);} catch {}
-}
-
-function setCalculator(type,focus=false) {
-  if(!Object.hasOwn(forms,type)) return;
-  activeCalculator=type;
-  document.querySelectorAll('[data-calculator]').forEach(tab=>{
-    const selected=tab.dataset.calculator===type;
-    tab.setAttribute('aria-selected',String(selected));
-    tab.tabIndex=selected?0:-1;
-    document.getElementById(tab.getAttribute('aria-controls')).hidden=!selected;
-    if(selected&&focus) tab.focus();
-  });
-  renderResult();
-}
-
+function setLanguage(next,persist=true){language=applyLanguage(next,persist);renderContent();for(const type of Object.keys(forms))renderErrors(type);renderResult();}
+function setCalculator(type,focus=false){activeCalculator=type;document.querySelectorAll('[data-calculator]').forEach(tab=>{const selected=tab.dataset.calculator===type;tab.setAttribute('aria-selected',String(selected));tab.tabIndex=selected?0:-1;$(tab.getAttribute('aria-controls')).hidden=!selected;if(selected&&focus)tab.focus();});renderResult();}
 document.querySelectorAll('[data-language]').forEach(button=>button.addEventListener('click',()=>setLanguage(button.dataset.language)));
-document.querySelectorAll('[data-calculator]').forEach(button=>button.addEventListener('click',()=>setCalculator(button.dataset.calculator)));
-document.querySelector('[role="tablist"]').addEventListener('keydown',event=>{
-  if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
-  event.preventDefault();
-  const next=event.key==='Home'?'bmi':event.key==='End'?'calorie':activeCalculator==='bmi'?'calorie':'bmi';
-  setCalculator(next,true);
-});
-
-for(const [type,form] of Object.entries(forms)) {
+document.querySelectorAll('[data-calculator]').forEach(tab=>tab.addEventListener('click',()=>setCalculator(tab.dataset.calculator)));
+document.querySelector('[role=tablist]').addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const visible=[...document.querySelectorAll('[data-calculator]')].filter(tab=>!tab.hidden);if(!visible.length)return;const next=event.key==='Home'?visible[0]:event.key==='End'?visible.at(-1):visible.find(tab=>tab.dataset.calculator!==activeCalculator)||visible[0];setCalculator(next.dataset.calculator,true);});
+for(const [type,form]of Object.entries(forms)){
   form.addEventListener('submit',event=>{
-    event.preventDefault();
-    const raw=Object.fromEntries(new FormData(form));
-    const validation=validateMeasurements(raw,type);
-    errors[type]=validation.errors;
-    renderErrors(type);
-    if(!validation.valid) {
-      results[type]=null;
-      renderResult();
-      form.querySelector('[aria-invalid="true"]')?.focus();
-      return;
-    }
-    results[type]=type==='bmi'?calculateBmi(validation.values):estimateCalories(validation.values);
-    renderResult();
-    // Share valid weight and height with the other calculator only if empty.
-    const other=forms[type==='bmi'?'calorie':'bmi'];
-    for(const name of ['weight','height']) if(!other.elements[name].value) other.elements[name].value=raw[name];
-    if(window.matchMedia('(max-width:650px)').matches) document.getElementById('result-content').scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth',block:'nearest'});
+    event.preventDefault();const raw=Object.fromEntries(new FormData(form)),checked=validateMeasurements(raw,type);errors[type]=checked.errors;renderErrors(type);
+    if(!checked.valid){results[type]=null;renderResult();form.querySelector('[aria-invalid=true]')?.focus();return;}
+    results[type]=type==='bilan'?calculateBilan(checked.values):estimateCalories(checked.values);renderResult();
+    const other=forms[type==='bilan'?'calorie':'bilan'];for(const field of ['weight','height','age'])if(!other.elements[field].value)other.elements[field].value=raw[field];
+    if(matchMedia('(max-width:650px)').matches)$('result-content').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth',block:'nearest'});
   });
-  form.addEventListener('input',event=>{
-    const name=event.target.name;
-    if(name&&errors[type][name]) {delete errors[type][name];renderErrors(type);}
-    if(results[type]) {results[type]=null;renderResult();}
-  });
-  form.addEventListener('change',()=>{if(results[type]){results[type]=null;renderResult();}});
+  const change=event=>{if(event.target.name&&errors[type][event.target.name]){delete errors[type][event.target.name];renderErrors(type);}if(results[type]){results[type]=null;renderResult();}};form.addEventListener('input',change);form.addEventListener('change',change);
 }
-
-let hasContact=false;
-if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(siteConfig.email)) {
-  const link=document.getElementById('email-contact');
-  link.href='mailto:'+siteConfig.email;
-  link.hidden=false;
-  hasContact=true;
-}
-if(/^\d{8,15}$/.test(siteConfig.whatsapp)) {
-  const link=document.getElementById('whatsapp-contact');
-  link.href='https://wa.me/'+siteConfig.whatsapp;
-  link.target='_blank';
-  link.rel='noopener noreferrer';
-  link.hidden=false;
-  hasContact=true;
-}
-document.getElementById('contact').hidden=!hasContact;
-setLanguage(language,false);
+async function refreshContent(){try{const response=await fetch('/api/content',{cache:'no-store'});if(!response.ok)throw new Error();const next=await response.json();if(!content||content.revision!==next.revision){content=next;renderContent();}$('site-status').hidden=true;}catch{$('site-status').hidden=false;$('site-status').textContent=t('loadFailure');}}
+setLanguage(language,false);await refreshContent();window.addEventListener('focus',refreshContent);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshContent();});

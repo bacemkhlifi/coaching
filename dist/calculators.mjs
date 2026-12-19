@@ -14,13 +14,21 @@ export function validateMeasurements(raw, type='bmi') {
   const errors = {};
   const values = {};
   const bounds = {weight:[20,400,'errorWeight'],height:[100,250,'errorHeight'],age:[20,100,'errorAge']};
-  for(const key of type==='calorie' ? ['weight','height','age'] : ['weight','height']) {
+  for(const key of ['calorie','bilan'].includes(type) ? ['weight','height','age'] : ['weight','height']) {
     const input=raw[key];
     const value=parseNumber(input);
     const [min,max,message]=bounds[key];
     if(input===undefined||input===null||String(input).trim()==='') errors[key]='errorRequired';
     else if(!Number.isFinite(value)||value<min||value>max||(key==='age'&&!Number.isInteger(value))) errors[key]=message;
     else values[key]=value;
+  }
+  if(type==='bilan') {
+    const waist=raw.waist;
+    if(waist!==undefined&&waist!==null&&String(waist).trim()!=='') {
+      const value=parseNumber(waist);
+      if(!Number.isFinite(value)||value<40||value>200)errors.waist='errorWaist';else values.waist=value;
+    }
+    values.muscular=raw.muscular===true||raw.muscular==='on';
   }
   if(type==='calorie') {
     if(!['female','male'].includes(raw.sex)) errors.sex='errorSex'; else values.sex=raw.sex;
@@ -51,4 +59,10 @@ export function estimateCalories(raw) {
   const resting=10*weight+6.25*height-5*age+(sex==='male'?5:-161);
   const value=Math.round(resting*activityFactors[activity]/10)*10;
   return {value};
+}
+
+export function calculateBilan(raw){
+  const checked=validateMeasurements(raw,'bilan');if(!checked.valid)throw new RangeError('Invalid assessment measurements.');
+  const {weight,height,age,waist,muscular}=checked.values,preciseBmi=weight/(height/100)**2;
+  return {value:Math.round(preciseBmi*10)/10,waistRatio:waist&&preciseBmi<35?waist/height:null,waistUnavailable:!!waist&&preciseBmi>=35,older:age>=65,muscular};
 }

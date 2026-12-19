@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {parseNumber,validateMeasurements,calculateBmi,classifyBmi,estimateCalories,activityFactors} from '../dist/calculators.mjs';
-import {translations} from '../dist/translations.mjs';
+import {parseNumber,validateMeasurements,calculateBmi,classifyBmi,estimateCalories,activityFactors,calculateBilan} from '../dist/calculators.mjs';
+import {translations} from '../dist/ui.mjs';
 
 test('accepts French decimals, Arabic and Persian digits',()=>{
   assert.equal(parseNumber('72,5'),72.5);
@@ -46,7 +46,24 @@ test('every language has the same complete set of messages',async()=>{
     assert.deepEqual(Object.keys(messages).sort(),keys,language);
     assert.ok(Object.values(messages).every(value=>typeof value==='string'&&value.length>0),language);
   }
-  const html=await readFile(new URL('../dist/index.html',import.meta.url),'utf8');
+  const html=(await Promise.all(['../dist/index.html','../private/admin.html','../private/login.html'].map(file=>readFile(new URL(file,import.meta.url),'utf8')))).join('\n');
   for(const match of html.matchAll(/data-i18n(?:-aria|-alt)?="([^"]+)"/g)) assert.ok(Object.hasOwn(translations.fr,match[1]),match[1]);
   assert.match(html,/<html lang="fr" dir="ltr">/);
+});
+
+test('bilan adds optional waist ratio without altering BMI',()=>{
+  const common={weight:'72',height:'175',age:'30'};
+  const plain=calculateBilan(common),complete=calculateBilan({...common,waist:'85',muscular:true});
+  assert.equal(plain.value,23.5);assert.equal(plain.waistRatio,null);
+  assert.equal(complete.value,plain.value);assert.ok(Math.abs(complete.waistRatio-85/175)<1e-10);assert.equal(complete.muscular,true);
+  assert.equal(calculateBilan({...common,age:'65'}).older,true);
+  assert.equal(calculateBilan({...common,age:'64'}).older,false);
+});
+test('bilan respects adult scope and waist-ratio limits',()=>{
+  const common={weight:'72',height:'175',age:'30'};
+  assert.equal(validateMeasurements({...common,waist:'0'},'bilan').errors.waist,'errorWaist');
+  assert.throws(()=>calculateBilan({...common,age:'19'}),RangeError);
+  const elevated=calculateBilan({weight:'140',height:'200',age:'30',waist:'110'});
+  assert.equal(elevated.value,35);assert.equal(elevated.waistRatio,null);assert.equal(elevated.waistUnavailable,true);
+  assert.equal(calculateBilan({...common,waist:'٨٥٫٥'}).waistRatio,85.5/175);
 });
