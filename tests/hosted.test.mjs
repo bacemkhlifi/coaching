@@ -18,8 +18,9 @@ class MemoryStore{
 async function fixture({configured=true}={}){
   const stores=new Map(),envs={RK_SESSION_SECRET:'test-only-session-key-with-at-least-32-characters',RK_ADMIN_SETUP_TOKEN:'test-only-setup-link'};
   if(configured)envs.RK_ADMIN_PASSWORD_RECORD=JSON.stringify(await passwordRecord('test-account-passphrase'));
-  const privateAssets={};for(const name of ['login.html','admin.html','admin.css','admin.mjs'])privateAssets[name]=await readFile(new URL('../private/'+name,import.meta.url),'utf8');
-  const options={getStore:({name,consistency})=>{assert.equal(consistency,'strong');if(!stores.has(name))stores.set(name,new MemoryStore());return stores.get(name);},env:name=>envs[name],seed:{content:structuredClone(defaultContent),media:{},privateAssets}};
+  const privateAssets={};for(const name of ['login.html','admin.html','admin.css','admin.mjs','photos.mjs'])privateAssets[name]=await readFile(new URL('../private/'+name,import.meta.url),'utf8');
+  const homeHtml=await readFile(new URL('../dist/index.html',import.meta.url),'utf8');
+  const options={getStore:({name,consistency})=>{assert.equal(consistency,'strong');if(!stores.has(name))stores.set(name,new MemoryStore());return stores.get(name);},env:name=>envs[name],seed:{content:structuredClone(defaultContent),media:{},privateAssets,homeHtml}};
   const main=createHostedHandler(options),auth=createHostedHandler({...options,authentication:true}),context={deploy:{context:'production',id:'production-deploy'}};
   let cookie='',csrf='';const origin='https://coach.example';
   const request=(route,init={},ctx=context,handler=null)=>{
@@ -34,6 +35,7 @@ test('hosted admin is private and credentials never appear in content or assets'
   assert.match(await(await app.request('/admin')).text(),/id="auth-form"/);
   assert.equal((await app.request('/api/admin/content')).status,401);
   assert.equal((await app.request('/admin-assets/admin.mjs')).status,401);
+  assert.equal((await app.request('/admin-assets/photos.mjs')).status,401);
   for(const route of ['/media/../auth/password','/.local-data/auth.json','/private/admin.html','/admin-assets/../login.html'])assert.equal((await app.request(route)).status,404);
   assert.equal((await app.request('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:'wrong'})})).status,401);
   assert.equal((await app.request('/api/admin/login',{method:'POST',body:'{}'},app.context,createHostedHandler(app.options))).status,404);
@@ -58,6 +60,10 @@ test('hosted full document saves, backups, ETag conflicts and photos persist acr
   const nextDeploy={deploy:{context:'production',id:'next-deploy'}};
   assert.equal((await(await app.request('/api/content',{},nextDeploy)).json()).languages.fr.intro,draft.languages.fr.intro);
   const photo=await app.request(url,{},nextDeploy);assert.equal(photo.headers.get('content-type'),'image/png');assert.deepEqual(Buffer.from(await photo.arrayBuffer()),image);
+  const sharedHtml=await(await app.request('/',{},nextDeploy)).text();
+  assert.ok(sharedHtml.includes('property="og:image" content="https://coach.example'+url+'"'));
+  assert.ok(sharedHtml.includes('property="og:description" content="Présentation enregistrée en ligne."'));
+  assert.equal((await app.request('/',{method:'HEAD'},nextDeploy)).headers.get('content-type'),'text/html; charset=utf-8');
   const store=app.stores.get('rk-coach-production');assert.equal([...store.values.keys()].filter(key=>key.startsWith('backups/')).length,1);
   assert.equal((await app.request('/api/admin/photo',{method:'POST',body:'not an image'})).status,400);
   assert.equal((await app.request('/api/admin/photo',{method:'POST',headers:{'Content-Length':String(5*1024*1024)},body:'x'})).status,413);

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<rect width="1200" height="630" fill="#292c31"/>
+<circle cx="1050" cy="95" r="360" fill="#30343a"/>
+<rect x="64" y="64" width="66" height="66" rx="18" fill="#ff713d"/>
+<g stroke="#fff" stroke-width="5" stroke-linecap="round"><path d="M80 97h34M80 87v20M87 81v32M107 81v32M114 87v20"/></g>
+<text x="150" y="91" font-family="Arial,sans-serif" font-size="19" letter-spacing="3" fill="#ff9a73">COACH SPORTIF</text>
+<text x="149" y="124" font-family="Arial,sans-serif" font-weight="bold" font-size="25" fill="#fff">En salle &amp; en ligne</text>
+<rect x="66" y="207" width="5" height="173" rx="2" fill="#ff713d"/>
+<text x="97" y="269" font-family="Arial,sans-serif" font-weight="bold" font-size="76" letter-spacing="-3" fill="#fff">Rabii Khlifi</text>
+<text x="98" y="337" font-family="Arial,sans-serif" font-size="41" fill="#ff9a73">Votre forme,</text>
+<text x="98" y="390" font-family="Arial,sans-serif" font-size="41" fill="#ff9a73">à votre rythme.</text>
+<circle cx="942" cy="322" r="149" fill="#ff713d"/>
+<g stroke="#fff" stroke-width="16" stroke-linecap="round" transform="rotate(-25 942 322)"><path d="M856 322h172M856 287v70M884 266v112M1000 266v112M1028 287v70"/></g>
+<path d="M66 491h1068" stroke="#474b53"/>
+<text x="67" y="548" font-family="Arial,sans-serif" font-size="23" fill="#dedfe3">Remise en forme · Force · Accompagnement personnel</text>
+<text x="1135" y="548" text-anchor="end" font-family="Arial,sans-serif" font-size="19" fill="#b6bbc4">FR / EN / AR</text>
+</svg>

@@ -4,6 +4,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {randomBytes} from 'node:crypto';
 import {Store,equalSecret,verifyPassword} from './lib/store.mjs';
+import {renderPublicPage} from './lib/public-page.mjs';
 
 const project=fileURLToPath(new URL('.',import.meta.url));
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp'};
@@ -18,7 +19,7 @@ export async function createCoachServer({dataDirectory=path.join(project,'.local
   const body=async req=>{if(!req.headers['content-type']?.startsWith('application/json'))throw new Error('invalidRequest');try{return JSON.parse((await bytes(req,100*1024)).toString());}catch(error){if(error.message==='tooLarge')throw error;throw new Error('invalidRequest');}};
   const getSession=req=>{const value=req.headers.cookie?.split(';').map(v=>v.trim()).find(v=>v.startsWith('rk_admin='))?.slice(9);const session=sessions.get(value);if(!session||session.expires<Date.now()){if(value)sessions.delete(value);return null;}return {...session,id:value};};
   const newSession=res=>{const id=randomBytes(32).toString('base64url'),csrf=randomBytes(32).toString('base64url');sessions.set(id,{csrf,expires:Date.now()+8*60*60*1000});res.setHeader('Set-Cookie','rk_admin='+id+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800');return csrf;};
-  async function sendFile(req,res,filename){const file=await readFile(filename);res.writeHead(200,{'Content-Type':types[path.extname(filename)]||'application/octet-stream'});res.end(req.method==='HEAD'?undefined:file);}
+  async function sendFile(req,res,filename){let file=await readFile(filename);if(filename===path.join(project,'dist','index.html'))file=renderPublicPage(file.toString(),store.content,'http://'+req.headers.host);res.writeHead(200,{'Content-Type':types[path.extname(filename)]||'application/octet-stream'});res.end(req.method==='HEAD'?undefined:file);}
   const server=createServer(async(req,res)=>{
     res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Frame-Options','DENY');
     res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
@@ -48,7 +49,7 @@ export async function createCoachServer({dataDirectory=path.join(project,'.local
       if(pathname==='/admin'||pathname==='/admin/'){res.setHeader('X-Robots-Tag','noindex, nofollow');await sendFile(req,res,path.join(project,'private',session?'admin.html':'login.html'));return;}
       if(pathname.startsWith('/admin-assets/')){
         if(!session){json(res,401,{error:'authenticationRequired'});return;}
-        const name=pathname.slice('/admin-assets/'.length);if(!['admin.mjs','admin.css'].includes(name)){json(res,404,{error:'notFound'});return;}
+        const name=pathname.slice('/admin-assets/'.length);if(!['admin.mjs','admin.css','photos.mjs'].includes(name)){json(res,404,{error:'notFound'});return;}
         await sendFile(req,res,path.join(project,'private',name));return;
       }
       if(pathname.startsWith('/media/')){

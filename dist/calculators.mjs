@@ -23,11 +23,6 @@ export function validateMeasurements(raw, type='bmi') {
     else values[key]=value;
   }
   if(type==='bilan') {
-    const waist=raw.waist;
-    if(waist!==undefined&&waist!==null&&String(waist).trim()!=='') {
-      const value=parseNumber(waist);
-      if(!Number.isFinite(value)||value<40||value>200)errors.waist='errorWaist';else values.waist=value;
-    }
     values.muscular=raw.muscular===true||raw.muscular==='on';
   }
   if(type==='calorie') {
@@ -48,8 +43,8 @@ export function classifyBmi(value) {
 export function calculateBmi(raw) {
   const checked=validateMeasurements(raw);
   if(!checked.valid) throw new RangeError('Invalid BMI measurements.');
-  const value=Math.round((checked.values.weight/(checked.values.height/100)**2)*10)/10;
-  return {value,category:classifyBmi(value)};
+  const preciseBmi=checked.values.weight/(checked.values.height/100)**2;
+  return {value:Math.round(preciseBmi*10)/10,category:classifyBmi(preciseBmi)};
 }
 
 export function estimateCalories(raw) {
@@ -63,6 +58,7 @@ export function estimateCalories(raw) {
 
 export function calculateBilan(raw){
   const checked=validateMeasurements(raw,'bilan');if(!checked.valid)throw new RangeError('Invalid assessment measurements.');
-  const {weight,height,age,waist,muscular}=checked.values,preciseBmi=weight/(height/100)**2;
-  return {value:Math.round(preciseBmi*10)/10,waistRatio:waist&&preciseBmi<35?waist/height:null,waistUnavailable:!!waist&&preciseBmi>=35,older:age>=65,muscular};
+  const {weight,height,age,muscular}=checked.values,preciseBmi=weight/(height/100)**2;
+  const value=Math.round(preciseBmi*10)/10,category=classifyBmi(preciseBmi);
+  return {value,category,position:Math.max(1,Math.min(99,(preciseBmi-12)/28*100)),older:age>=65,muscular,roundingNote:classifyBmi(value)!==category};
 }

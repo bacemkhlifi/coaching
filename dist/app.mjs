@@ -40,13 +40,19 @@ function renderErrors(type){const form=forms[type];for(const input of form.query
 function renderResult(){
   const result=results[activeCalculator];$('result-empty').hidden=!!result;$('result-content').hidden=!result;if(!result)return;
   const metrics=$('result-metrics'),notes=$('result-notes');metrics.replaceChildren();notes.replaceChildren();
+  $('bmi-summary').hidden=activeCalculator!=='bilan';
   const format=(number,digits=0)=>new Intl.NumberFormat(language==='ar'?'ar-TN-u-nu-arab':language==='fr'?'fr-FR':'en-GB',{minimumFractionDigits:digits,maximumFractionDigits:digits}).format(number);
   const metric=(label,value,unit='')=>{const block=document.createElement('div');for(const [className,text]of [['metric-label',label],['metric-value',value],['metric-unit',unit]]){if(!text)continue;const node=document.createElement('p');node.className=className;node.textContent=text;block.append(node);}metrics.append(block);};
   const note=text=>{const node=document.createElement('p');node.textContent=text;notes.append(node);};
   if(activeCalculator==='calorie'){metric(t('calorieResultLabel'),'≈ '+format(result.value),t('calorieUnit'));note(t('calorieCategory'));note(t('calorieExplanation'));return;}
   metric(t('bmiMetric'),format(result.value,1));
-  if(result.waistRatio!==null){metric(t('waistMetric'),format(result.waistRatio,2));note(t('waistPercent').replace('{value}',format(result.waistRatio*100)));}
-  note(t('bilanNote'));if(result.older)note(t('olderNote'));if(result.muscular)note(t('muscleNote'));if(result.waistUnavailable)note(t('waistUnavailableNote'));
+  const suffix={categoryUnder:'Under',categoryReference:'Reference',categoryOver:'Over',categoryObesity:'Obesity'}[result.category];
+  $('bmi-category').textContent=t(result.category);$('bmi-summary').dataset.category=result.category;
+  $('bmi-meaning').textContent=t('bmiMeaning'+suffix);$('bmi-next').textContent=t('bmiNext'+suffix);
+  $('bmi-marker').style.left=result.position+'%';
+  $('bmi-scale').setAttribute('aria-label',t('bmiScaleLabel').replace('{value}',format(result.value,1)).replace('{category}',t(result.category)));
+  document.querySelectorAll('[data-bmi-tick]').forEach(node=>node.textContent=format(Number(node.dataset.bmiTick),1));
+  note(t('bilanNote'));if(result.roundingNote)note(t('bmiRoundingNote'));if(result.older)note(t('olderNote'));if(result.muscular)note(t('muscleNote'));
 }
 function setLanguage(next,persist=true){language=applyLanguage(next,persist);renderContent();for(const type of Object.keys(forms))renderErrors(type);renderResult();}
 function setCalculator(type,focus=false){activeCalculator=type;document.querySelectorAll('[data-calculator]').forEach(tab=>{const selected=tab.dataset.calculator===type;tab.setAttribute('aria-selected',String(selected));tab.tabIndex=selected?0:-1;$(tab.getAttribute('aria-controls')).hidden=!selected;if(selected&&focus)tab.focus();});renderResult();}

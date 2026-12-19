@@ -1,8 +1,9 @@
 import {translations} from '/ui.mjs';import {applyLanguage,currentLanguage} from '/locale.mjs';
-let language=currentLanguage(),contentLanguage='fr',draft=null,csrf='',dirty=false,busy=false,uploading=0,program=0,statusKey='loading',statusError=false,contentETag='';
+import {preparePhoto} from './photos.mjs';
+let language=currentLanguage(),contentLanguage='fr',draft=null,published=null,csrf='',dirty=false,busy=false,uploading=0,program=0,statusKey='loading',statusError=false,contentETag='';
 const $=id=>document.getElementById(id),t=key=>translations[language][key]||translations[language].serverError;
 function status(key,error=false){statusKey=key;statusError=error;$('admin-status').textContent=t(key);$('admin-status').classList.toggle('error',error);}
-function updateSave(){$('save-button').disabled=!draft||busy||uploading>0||!dirty;$('save-button').textContent=t(busy?'saving':'save');}
+function updateSave(){$('save-button').disabled=!draft||busy||uploading>0||!dirty;$('save-button').textContent=t(busy?'saving':'save');$('logout-button').disabled=busy||uploading>0;document.querySelectorAll('.admin-main input,.admin-main textarea,.admin-main select,[data-reset-photo]').forEach(input=>input.disabled=!draft||busy||uploading>0);}
 function changed(){dirty=true;status('unsaved');renderPreview();updateSave();}
 async function api(url,options={}){
   const response=await fetch(url,{...options,headers:{...(options.method?{'X-CSRF-Token':csrf}:{}),...options.headers}});let data;try{data=await response.json();}catch{throw new Error('serverError');}
@@ -23,15 +24,26 @@ document.querySelectorAll('[data-section]').forEach(input=>input.addEventListene
 $('program-choice').addEventListener('change',event=>{program=Number(event.target.value);renderPrograms();});
 for(const [id,key]of [['program-name','title'],['program-description','description'],['program-price','price']])$(id).addEventListener('input',event=>{draft.languages[contentLanguage].programs[program][key]=event.target.value;changed();});
 document.querySelectorAll('[data-position]').forEach(select=>select.addEventListener('change',()=>{draft.coach[select.dataset.position+'Position']=select.value;$(select.dataset.position+'-photo-preview').style.objectPosition=select.value;changed();}));
-document.querySelectorAll('[data-reset-photo]').forEach(button=>button.addEventListener('click',()=>{const key=button.dataset.resetPhoto;draft.coach[key+'Image']=key==='hero'?'/assets/coach-placeholder.svg':'/assets/training-placeholder.svg';$(key+'-photo-preview').src=draft.coach[key+'Image'];changed();}));
+const writeContent=next=>api('/api/admin/content',{method:'PUT',headers:{'Content-Type':'application/json',...(contentETag?{'If-Match':contentETag}:{})},body:JSON.stringify(next)});
+async function publishPhoto(key,url){
+  // Publish this photo using the last saved document. Unfinished text stays in the editor.
+  const next=structuredClone(published);next.coach[key+'Image']=url;
+  published=await writeContent(next);draft.coach[key+'Image']=published.coach[key+'Image'];draft.revision=published.revision;
+  dirty=JSON.stringify(draft)!==JSON.stringify(published);renderEditor();status(dirty?'photoSavedDraft':'photoSaved');
+}
+document.querySelectorAll('[data-reset-photo]').forEach(button=>button.addEventListener('click',async()=>{
+  if(!draft||busy||uploading)return;busy=true;updateSave();status('saving');
+  try{const key=button.dataset.resetPhoto;await publishPhoto(key,key==='hero'?'/assets/coach-placeholder.svg':'/assets/training-placeholder.svg');}catch(error){status(error.message,true);}finally{busy=false;updateSave();}
+}));
 document.querySelectorAll('[data-photo]').forEach(input=>input.addEventListener('change',async()=>{
-  const file=input.files?.[0];if(!file||!draft)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>4*1024*1024){status('photoInvalid',true);input.value='';return;}
+  const file=input.files?.[0];if(!file||!draft||busy||uploading)return;
   uploading++;updateSave();status('uploading');try{
-    try{const image=await createImageBitmap(file);const valid=image.width>0&&image.height>0&&image.width<=12000&&image.height<=12000;image.close();if(!valid)throw new Error();}catch{throw new Error('photoDecode');}
-    const result=await api('/api/admin/photo',{method:'POST',headers:{'Content-Type':file.type},body:file});draft.coach[input.dataset.photo+'Image']=result.url;$(input.dataset.photo+'-photo-preview').src=result.url;dirty=true;renderPreview();status('photoUploaded');
+    const photo=await preparePhoto(file);
+    const result=await api('/api/admin/photo',{method:'POST',headers:{'Content-Type':photo.type},body:photo});
+    await publishPhoto(input.dataset.photo,result.url);
   }catch(error){status(error.message,true);}finally{uploading--;input.value='';updateSave();}
 }));
-$('save-button').addEventListener('click',async()=>{if(!draft||busy||uploading)return;busy=true;updateSave();status('saving');try{draft=await api('/api/admin/content',{method:'PUT',headers:{'Content-Type':'application/json',...(contentETag?{'If-Match':contentETag}:{})},body:JSON.stringify(draft)});dirty=false;renderEditor();status('saved');}catch(error){status(error.message,true);}finally{busy=false;updateSave();}});
+$('save-button').addEventListener('click',async()=>{if(!draft||busy||uploading)return;busy=true;updateSave();status('saving');try{published=await writeContent(draft);draft=structuredClone(published);dirty=false;renderEditor();status('saved');}catch(error){status(error.message,true);}finally{busy=false;updateSave();}});
 $('logout-button').addEventListener('click',async()=>{if(dirty&&!confirm(t('discardChanges')))return;try{await api('/api/admin/logout',{method:'POST'});dirty=false;location.replace('/admin');}catch(error){status(error.message,true);}});
-window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
-setLanguage(language,false);try{const session=await api('/api/admin/session');if(!session.authenticated){location.replace('/admin');}else{csrf=session.csrf;draft=await api('/api/admin/content');renderEditor();status('adminLocalNote');}}catch(error){status(error.message,true);}
+window.addEventListener('beforeunload',event=>{if(dirty||uploading){event.preventDefault();event.returnValue='';}});
+setLanguage(language,false);try{const session=await api('/api/admin/session');if(!session.authenticated){location.replace('/admin');}else{csrf=session.csrf;published=await api('/api/admin/content');draft=structuredClone(published);renderEditor();status('adminLocalNote');}}catch(error){status(error.message,true);}

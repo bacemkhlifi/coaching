@@ -21,14 +21,14 @@ Le mot de passe est enregistré sous forme d’une empreinte salée avec la fonc
 
 - Nom, présentation, qualifications, format de coaching et description de l’approche.
 - Textes séparés en français, anglais et arabe : la langue de l’interface et la langue du contenu à modifier sont deux choix distincts.
-- Portrait et seconde photo, avec un cadrage haut, centre ou bas. Images JPG, PNG ou WebP de 4 Mo maximum.
+- Portrait et seconde photo, avec un cadrage haut, centre ou bas. Images JPG, PNG ou WebP jusqu’à 20 Mo, optimisées automatiquement en JPEG (1 600 pixels maximum sur le côté long, 1 Mo maximum).
 - Trois programmes : titre, description, tarif facultatif.
 - Numéro WhatsApp international, texte du bouton et message préparé dans chaque langue.
 - Questions et réponses, et visibilité des différentes sections.
 
 Le numéro initial fourni est `+216 27 403 004`. Les boutons WhatsApp préparent un message ; le visiteur décide de l’envoyer dans WhatsApp. Aucune mesure saisie dans les calculateurs n’est ajoutée au message.
 
-Cliquez sur **Enregistrer** pour appliquer vos changements au site. **Voir le site** ouvre le contenu enregistré. L’aperçu du profil dans l’éditeur reflète le texte en cours de saisie. Une modification simultanée dans un autre onglet est signalée pour éviter d’écraser une version plus récente.
+La sélection d’une photo l’enregistre et l’affiche automatiquement sur le site. Elle ne publie pas les textes encore en cours de modification. Pour les textes, le cadrage et les autres réglages, cliquez sur **Enregistrer**. **Voir le site** ouvre le contenu enregistré. L’aperçu du profil dans l’éditeur reflète le texte en cours de saisie. Une modification simultanée dans un autre onglet est signalée pour éviter d’écraser une version plus récente.
 
 Les images par défaut sont des illustrations originales. Elles ne prétendent pas représenter le vrai visage de Rabii. Remplacez-les par ses photos autorisées.
 
@@ -42,13 +42,19 @@ Seule la langue choisie est mémorisée dans le navigateur. Les mesures des visi
 
 ## Bilan forme et calories
 
-Le bilan utilise poids, taille et âge, avec un tour de taille facultatif et un contexte de musculation. Il présente séparément l’IMC et le rapport tour de taille / taille. L’âge et la musculature apportent du contexte sans modifier le calcul de l’IMC. Le rapport de taille n’est pas affiché pour un IMC de 35 ou plus. Une note spécifique est donnée à partir de 65 ans.
+Le bilan utilise le poids, la taille et l’âge, avec un contexte de musculation. Il affiche l’IMC, sa catégorie, un repère visuel, une explication et une prochaine étape. L’âge et la musculature apportent du contexte sans modifier le calcul. Une note spécifique est donnée à partir de 65 ans. L’IMC classe le poids par rapport à la taille ; il ne permet pas de dire si une personne est en bonne forme physique ou en bonne santé globale.
 
-Poids accepté : 20–400 kg. Taille : 100–250 cm. Âge : 20–100 ans. Tour de taille facultatif : 40–200 cm. Ces outils sont réservés aux adultes hors grossesse ; l’estimation calorique exclut aussi l’allaitement. Les virgules françaises, points décimaux, chiffres arabes et persans sont acceptés.
+Poids accepté : 20–400 kg. Taille : 100–250 cm. Âge : 20–100 ans. Ces outils sont réservés aux adultes hors grossesse ; l’estimation calorique exclut aussi l’allaitement. Les virgules françaises, points décimaux, chiffres arabes et persans sont acceptés. Les catégories sont calculées avant l’arrondi, avec une explication près des seuils.
 
 Les calories de maintien utilisent la formule simplifiée de Mifflin–St Jeor avec un coefficient d’activité approximatif (1,2 ; 1,375 ; 1,55 ; 1,725), puis un arrondi à 10 kcal. Il n’y a pas de prescription de régime ou de diagnostic automatique.
 
-Références : [CDC](https://www.cdc.gov/bmi/faq/index.html), [NICE](https://www.nice.org.uk/guidance/ng246/chapter/Identifying-and-assessing-overweight-obesity-and-central-adiposity), [Mifflin–St Jeor](https://pubmed.ncbi.nlm.nih.gov/2305711/).
+Références : [Catégories IMC du CDC](https://www.cdc.gov/bmi/adult-calculator/bmi-categories.html), [interprétation et limites de l’IMC](https://www.cdc.gov/bmi/about/index.html), [Mifflin–St Jeor](https://pubmed.ncbi.nlm.nih.gov/2305711/).
+
+## Aperçu des liens partagés
+
+La page d’accueil contient des métadonnées Open Graph et Twitter dans sa réponse HTML, lisibles sans JavaScript. Le titre et la description suivent le contenu français enregistré. Un portrait JPG ou PNG enregistré devient l’image de partage ; sinon, une image de marque PNG de 1 200 × 630 pixels est utilisée. Ces images sont publiques et ne demandent pas de connexion.
+
+Messenger et Facebook conservent parfois un ancien aperçu en cache. Le [Sharing Debugger de Meta](https://developers.facebook.com/tools/debug/) permet de demander une nouvelle lecture du lien. Aucun message n’est envoyé automatiquement pour tester le partage.
 
 ## Vérifications et développement
 

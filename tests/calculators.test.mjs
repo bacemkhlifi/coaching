@@ -51,19 +51,22 @@ test('every language has the same complete set of messages',async()=>{
   assert.match(html,/<html lang="fr" dir="ltr">/);
 });
 
-test('bilan adds optional waist ratio without altering BMI',()=>{
+test('bilan gives a meaningful adult category with age and muscle context',()=>{
   const common={weight:'72',height:'175',age:'30'};
-  const plain=calculateBilan(common),complete=calculateBilan({...common,waist:'85',muscular:true});
-  assert.equal(plain.value,23.5);assert.equal(plain.waistRatio,null);
-  assert.equal(complete.value,plain.value);assert.ok(Math.abs(complete.waistRatio-85/175)<1e-10);assert.equal(complete.muscular,true);
+  const plain=calculateBilan(common),complete=calculateBilan({...common,muscular:true});
+  assert.equal(plain.value,23.5);assert.equal(plain.category,'categoryReference');
+  assert.equal(complete.value,plain.value);assert.equal(complete.category,plain.category);assert.equal(complete.muscular,true);
   assert.equal(calculateBilan({...common,age:'65'}).older,true);
   assert.equal(calculateBilan({...common,age:'64'}).older,false);
 });
-test('bilan respects adult scope and waist-ratio limits',()=>{
+test('bilan respects adult scope and classifies before rounding at boundaries',()=>{
   const common={weight:'72',height:'175',age:'30'};
-  assert.equal(validateMeasurements({...common,waist:'0'},'bilan').errors.waist,'errorWaist');
   assert.throws(()=>calculateBilan({...common,age:'19'}),RangeError);
-  const elevated=calculateBilan({weight:'140',height:'200',age:'30',waist:'110'});
-  assert.equal(elevated.value,35);assert.equal(elevated.waistRatio,null);assert.equal(elevated.waistUnavailable,true);
-  assert.equal(calculateBilan({...common,waist:'٨٥٫٥'}).waistRatio,85.5/175);
+  for(const [weight,category]of [[73.96,'categoryUnder'],[74,'categoryReference'],[99.96,'categoryReference'],[100,'categoryOver'],[119.96,'categoryOver'],[120,'categoryObesity']]){
+    const result=calculateBilan({weight,height:200,age:30});assert.equal(result.category,category);assert.equal(calculateBmi({weight,height:200}).category,category);
+    assert.ok(result.position>=1&&result.position<=99);
+  }
+  assert.equal(calculateBilan({weight:99.96,height:200,age:30}).roundingNote,true);
+  assert.equal(calculateBilan(common).roundingNote,false);
+  for(const language of Object.values(translations))for(const suffix of ['Under','Reference','Over','Obesity']){assert.ok(language['bmiMeaning'+suffix]);assert.ok(language['bmiNext'+suffix]);}
 });
