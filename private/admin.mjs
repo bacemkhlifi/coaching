@@ -1,6 +1,6 @@
 import {translations} from '/ui.mjs';import {applyLanguage,currentLanguage} from '/locale.mjs';
 import {preparePhoto} from './photos.mjs';
-let language=currentLanguage(),contentLanguage='fr',draft=null,published=null,csrf='',dirty=false,busy=false,uploading=0,program=0,statusKey='loading',statusError=false,contentETag='';
+let language=currentLanguage(),contentLanguage='fr',draft=null,published=null,csrf='',dirty=false,busy=false,uploading=0,program=0,statusKey='loading',statusError=false;
 const $=id=>document.getElementById(id),t=key=>translations[language][key]||translations[language].serverError;
 function status(key,error=false){statusKey=key;statusError=error;$('admin-status').textContent=t(key);$('admin-status').classList.toggle('error',error);}
 function updateSave(){$('save-button').disabled=!draft||busy||uploading>0||!dirty;$('save-button').textContent=t(busy?'saving':'save');$('logout-button').disabled=busy||uploading>0;document.querySelectorAll('.admin-main input,.admin-main textarea,.admin-main select,[data-reset-photo]').forEach(input=>input.disabled=!draft||busy||uploading>0);}
@@ -8,7 +8,7 @@ function changed(){dirty=true;status('unsaved');renderPreview();updateSave();}
 async function api(url,options={}){
   const response=await fetch(url,{...options,headers:{...(options.method?{'X-CSRF-Token':csrf}:{}),...options.headers}});let data;try{data=await response.json();}catch{throw new Error('serverError');}
   if(response.status===401){dirty=false;location.replace('/admin');throw new Error('authenticationRequired');}
-  if(!response.ok)throw new Error(data.error||'serverError');if(url==='/api/admin/content'&&response.headers.has('etag'))contentETag=response.headers.get('etag');return data;
+  if(!response.ok)throw new Error(data.error||'serverError');return data;
 }
 function renderPreview(){if(!draft)return;const copy=draft.languages[contentLanguage];for(const key of ['role','title','intro'])$('preview-'+key).textContent=copy[key];$('preview-accent').textContent=copy.titleAccent;$('profile-preview-copy').dir=contentLanguage==='ar'?'rtl':'ltr';$('profile-preview-photo').src='/assets/rabii.png';$('profile-preview-photo').style.objectPosition=draft.coach.heroPosition;}
 function renderPrograms(){const options=$('program-choice').options;draft.languages[contentLanguage].programs.forEach((item,index)=>options[index].textContent=item.title);const item=draft.languages[contentLanguage].programs[program];for(const [id,key]of [['program-name','title'],['program-description','description'],['program-price','price']]){$(id).value=item[key];$(id).dir=contentLanguage==='ar'?'rtl':'ltr';}}
@@ -24,7 +24,7 @@ document.querySelectorAll('[data-section]').forEach(input=>input.addEventListene
 $('program-choice').addEventListener('change',event=>{program=Number(event.target.value);renderPrograms();});
 for(const [id,key]of [['program-name','title'],['program-description','description'],['program-price','price']])$(id).addEventListener('input',event=>{draft.languages[contentLanguage].programs[program][key]=event.target.value;changed();});
 document.querySelectorAll('[data-position]').forEach(select=>select.addEventListener('change',()=>{draft.coach[select.dataset.position+'Position']=select.value;$(select.dataset.position+'-photo-preview').style.objectPosition=select.value;changed();}));
-const writeContent=next=>api('/api/admin/content',{method:'PUT',headers:{'Content-Type':'application/json',...(contentETag?{'If-Match':contentETag}:{})},body:JSON.stringify(next)});
+const writeContent=next=>api('/api/admin/content',{method:'PUT',headers:{'Content-Type':'application/json','X-Content-Revision':String(next.revision)},body:JSON.stringify(next)});
 async function publishPhoto(key,url){
   // Publish this photo using the last saved document. Unfinished text stays in the editor.
   const next=structuredClone(published);next.coach[key+'Image']=url;

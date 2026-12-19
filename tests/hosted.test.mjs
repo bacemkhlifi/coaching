@@ -47,14 +47,14 @@ test('hosted sessions survive cold starts and enforce Origin, CSRF and logout',a
   assert.equal((await app.request('/api/admin/logout',{method:'POST',headers:{'X-CSRF-Token':'wrong'}})).status,403);
   const logout=await app.request('/api/admin/logout',{method:'POST'});assert.equal(logout.status,200);assert.match(logout.headers.get('set-cookie'),/Max-Age=0/);
 });
-test('hosted full document saves, backups, ETag conflicts and photos persist across deployments',async()=>{
+test('hosted full document saves, backups, revision conflicts and photos persist across deployments',async()=>{
   const app=await fixture();await app.login();
-  const response=await app.request('/api/admin/content'),draft=await response.json(),etag=response.headers.get('etag');
+  const response=await app.request('/api/admin/content'),draft=await response.json();
   const image=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aVN8AAAAASUVORK5CYII=','base64');
   const upload=await app.request('/api/admin/photo',{method:'POST',headers:{'Content-Type':'image/png'},body:image});assert.equal(upload.status,201);const {url}=await upload.json();
   draft.coach.heroImage=url;draft.languages.fr.intro='Présentation enregistrée en ligne.';draft.contact.whatsapp='21627403004';
-  const save=()=>app.request('/api/admin/content',{method:'PUT',headers:{'Content-Type':'application/json','If-Match':etag},body:JSON.stringify(draft)});
-  const saved=await save();assert.equal(saved.status,200);assert.notEqual(saved.headers.get('etag'),etag);
+  const save=()=>app.request('/api/admin/content',{method:'PUT',headers:{'Content-Type':'application/json','X-Content-Revision':String(draft.revision)},body:JSON.stringify(draft)});
+  const saved=await save();assert.equal(saved.status,200);assert.notEqual((await saved.json()).revision,draft.revision);
   assert.equal((await save()).status,409);
   assert.equal((await app.request('/api/admin/content',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(draft)})).status,409);
   const nextDeploy={deploy:{context:'production',id:'next-deploy'}};
