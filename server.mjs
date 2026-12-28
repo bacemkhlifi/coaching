@@ -7,7 +7,7 @@ import {Store,equalSecret,verifyPassword} from './lib/store.mjs';
 import {renderPublicPage} from './lib/public-page.mjs';
 
 const project=fileURLToPath(new URL('.',import.meta.url));
-const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp'};
+const types={'.xml':'application/xml','.txt':'text/plain','.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp'};
 const MAX_PHOTO=4*1024*1024;
 export async function createCoachServer({dataDirectory=path.join(project,'.local-data')}={}){
   const store=await new Store(dataDirectory).init();const sessions=new Map(),attempts=new Map();
@@ -19,7 +19,7 @@ export async function createCoachServer({dataDirectory=path.join(project,'.local
   const body=async req=>{if(!req.headers['content-type']?.startsWith('application/json'))throw new Error('invalidRequest');try{return JSON.parse((await bytes(req,100*1024)).toString());}catch(error){if(error.message==='tooLarge')throw error;throw new Error('invalidRequest');}};
   const getSession=req=>{const value=req.headers.cookie?.split(';').map(v=>v.trim()).find(v=>v.startsWith('rk_admin='))?.slice(9);const session=sessions.get(value);if(!session||session.expires<Date.now()){if(value)sessions.delete(value);return null;}return {...session,id:value};};
   const newSession=res=>{const id=randomBytes(32).toString('base64url'),csrf=randomBytes(32).toString('base64url');sessions.set(id,{csrf,expires:Date.now()+8*60*60*1000});res.setHeader('Set-Cookie','rk_admin='+id+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800');return csrf;};
-  async function sendFile(req,res,filename){let file=await readFile(filename);if(filename===path.join(project,'dist','index.html'))file=renderPublicPage(file.toString(),store.content,'http://'+req.headers.host);res.writeHead(200,{'Content-Type':types[path.extname(filename)]||'application/octet-stream'});res.end(req.method==='HEAD'?undefined:file);}
+  async function sendFile(req,res,filename){let file=await readFile(filename);if(filename===path.join(project,'dist','index.html'))file=renderPublicPage(file.toString(),store.content,'http://'+req.headers.host,req.url.split('?')[0]);res.writeHead(200,{'Content-Type':types[path.extname(filename)]||'application/octet-stream'});res.end(req.method==='HEAD'?undefined:file);}
   const server=createServer(async(req,res)=>{
     res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Frame-Options','DENY');
     res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
@@ -56,7 +56,7 @@ export async function createCoachServer({dataDirectory=path.join(project,'.local
         if(!/^\/media\/[a-f0-9-]{36}\.(jpg|png|webp)$/.test(pathname)){json(res,404,{error:'notFound'});return;}
         await sendFile(req,res,path.join(store.directory,'uploads',path.basename(pathname)));return;
       }
-      const relative=pathname.replace(/^\/+/, '')||'index.html',root=path.join(project,'dist'),file=path.resolve(root,relative),inside=path.relative(root,file);
+      const relative=['/en','/ar','/en/','/ar/'].includes(pathname)?'index.html':pathname.replace(/^\/+/, '')||'index.html',root=path.join(project,'dist'),file=path.resolve(root,relative),inside=path.relative(root,file);
       if(inside.startsWith('..')||path.isAbsolute(inside)||relative.split(/[\\/]/).some(part=>part.startsWith('.'))){json(res,404,{error:'notFound'});return;}
       if(!(await stat(file)).isFile())throw Object.assign(new Error('notFound'),{code:'ENOENT'});await sendFile(req,res,file);
     }catch(error){

@@ -22,6 +22,16 @@ test('saved descriptions update safely while the portrait stays fixed',()=>{
   assert.ok(!page.includes('<script>'));assert.equal([...page.matchAll(/<title>/g)].length,1);
 });
 
+test('disabled content stays out of the public markup and edits cannot close structured data',()=>{
+  const content=structuredClone(defaultContent);
+  content.sections.programs=content.sections.faq=content.sections.about=false;
+  content.languages.fr.programs[0].title=content.languages.fr.faq[0].question=content.languages.fr.aboutText='hidden-copy';
+  content.languages.fr.intro='Test </script><script>bad()</script>';
+  const page=renderPublicPage(template,content,'https://rabii-khlifi-coaching.netlify.app');
+  assert.doesNotMatch(page,/hidden-copy|<script>bad/);
+  assert.equal(JSON.parse(page.split('application/ld+json">')[1].split('</script>')[0]).description,content.languages.fr.intro);
+  assert.ok(page.includes('rel="canonical" href="https://coachrabii.tn/"'));
+});
 test('production sharing uses HTTPS and a nonempty description',()=>{
   const content=structuredClone(defaultContent);content.languages.fr.intro='';
   const page=renderPublicPage(template,content,'http://www.coachrabii.tn');

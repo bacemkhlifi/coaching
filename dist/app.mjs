@@ -1,7 +1,7 @@
 import {translations} from './ui.mjs';
-import {currentLanguage,applyLanguage} from './locale.mjs';
+import {applyLanguage} from './locale.mjs';
 import {calculateBilan,estimateCalories,validateMeasurements} from './calculators.mjs';
-let language=currentLanguage(),content=null,activeCalculator='bilan';
+let language=document.documentElement.lang,content=null,activeCalculator='bilan';
 const results={bilan:null,calorie:null},errors={bilan:{},calorie:{}};
 const forms={bilan:document.getElementById('bmi-form'),calorie:document.getElementById('calorie-form')};
 const $=id=>document.getElementById(id),t=key=>translations[language][key];
@@ -13,7 +13,7 @@ function whatsappLink(link,program=''){
   link.href='https://wa.me/'+phone+'?'+new URLSearchParams({text:message});link.target='_blank';link.rel='noopener noreferrer';link.removeAttribute('aria-disabled');
 }
 function renderContent(){
-  if(!content)return;const copy=content.languages[language];document.title=content.coach.name+' — '+t('brandSubtitle');document.querySelector('meta[name=description]').content=copy.intro;
+  if(!content)return;const copy=content.languages[language];
   document.querySelectorAll('[data-coach-name]').forEach(node=>node.textContent=content.coach.name);
   document.querySelectorAll('[data-content]').forEach(node=>node.textContent=copy[node.dataset.content]||'');
   document.querySelectorAll('[data-contact-label]').forEach(node=>node.textContent=copy.buttonLabel);
@@ -59,7 +59,29 @@ function renderResult(){
 }
 function setLanguage(next,persist=true){language=applyLanguage(next,persist);renderContent();for(const type of Object.keys(forms))renderErrors(type);renderResult();}
 function setCalculator(type,focus=false){activeCalculator=type;document.querySelectorAll('[data-calculator]').forEach(tab=>{const selected=tab.dataset.calculator===type;tab.setAttribute('aria-selected',String(selected));tab.tabIndex=selected?0:-1;$(tab.getAttribute('aria-controls')).hidden=!selected;if(selected&&focus)tab.focus();});renderResult();}
-document.querySelectorAll('[data-language]').forEach(button=>button.addEventListener('click',()=>setLanguage(button.dataset.language)));
+document.querySelectorAll('[data-language]').forEach(link=>link.addEventListener('click',event=>{
+  if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||!content)return;
+  event.preventDefault();
+  const target=new URL(link.href);
+  target.search=location.search;
+  target.hash=location.hash;
+  history.replaceState(null,'',target);
+  setLanguage(link.dataset.language);
+  const canonical=document.querySelector('link[hreflang="'+language+'"]').href;
+  const description=content.languages[language].intro||link.dataset.pageTitle;
+  document.title=link.dataset.pageTitle;
+  document.querySelector('link[rel=canonical]').href=canonical;
+  document.querySelector('meta[property="og:url"]').content=canonical;
+  document.querySelectorAll('meta[name=description],meta[property="og:description"],meta[name="twitter:description"]').forEach(tag=>tag.content=description);
+  document.querySelectorAll('meta[property="og:title"],meta[name="twitter:title"]').forEach(tag=>tag.content=document.title);
+  const schema=document.querySelector('script[type="application/ld+json"]');
+  if(schema){
+    const data=JSON.parse(schema.textContent);
+    Object.assign(data,{name:document.title,inLanguage:language,url:canonical,description});
+    data.mainEntity.jobTitle=content.languages[language].role;
+    schema.textContent=JSON.stringify(data).replaceAll('<','\\u003c');
+  }
+}));
 document.querySelectorAll('[data-calculator]').forEach(tab=>tab.addEventListener('click',()=>setCalculator(tab.dataset.calculator)));
 document.querySelector('[role=tablist]').addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const visible=[...document.querySelectorAll('[data-calculator]')].filter(tab=>!tab.hidden);if(!visible.length)return;const next=event.key==='Home'?visible[0]:event.key==='End'?visible.at(-1):visible.find(tab=>tab.dataset.calculator!==activeCalculator)||visible[0];setCalculator(next.dataset.calculator,true);});
 for(const [type,form]of Object.entries(forms)){

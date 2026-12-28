@@ -30,6 +30,27 @@ async function fixture({configured=true}={}){
   const login=async(setup=false)=>{const response=await request(setup?'/api/admin/setup':'/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:'test-account-passphrase',token:envs.RK_ADMIN_SETUP_TOKEN})});assert.equal(response.status,200);cookie=response.headers.get('set-cookie').split(';')[0];csrf=(await response.json()).csrf;return response;};
   return {request,login,stores,options,envs,context,get cookie(){return cookie;}};
 }
+test('all sitemap pages serve localized HTML, reciprocal links and public profile data',async()=>{
+  const app=await fixture({configured:false});
+  const sitemap=await readFile(new URL('../dist/sitemap.xml',import.meta.url),'utf8');
+  for(const [lang,path] of Object.entries({fr:'/',en:'/en/',ar:'/ar/'})){
+    assert.ok(sitemap.includes('<loc>https://coachrabii.tn'+path+'</loc>'));
+    const response=await app.request(path+'?utm_source=test');
+    assert.equal(response.status,200);
+    const html=await response.text();
+    assert.ok(html.includes('<html lang="'+lang+'" dir="'+(lang==='ar'?'rtl':'ltr')+'">'));
+    assert.ok(html.includes('rel="canonical" href="https://coach.example'+path+'"'));
+    assert.equal(html.match(/hreflang=/g).length,4);
+    assert.equal(html.match(/<h1>/g).length,1);
+    assert.ok(html.includes(defaultContent.languages[lang].programs[0].title));
+    assert.ok(html.includes(defaultContent.languages[lang].faq[0].question));
+    const data=JSON.parse(html.split('application/ld+json">')[1].split('</script>')[0]);
+    assert.equal(data.inLanguage,lang);
+    assert.equal(data.mainEntity.sameAs.length,3);
+    assert.equal(data.url,'https://coach.example'+path);
+    assert.ok(!html.includes('undefined'));
+  }
+});
 test('hosted admin is private and credentials never appear in content or assets',async()=>{
   const app=await fixture();const response=await app.request('/api/content');assert.equal(response.status,200);assert.deepEqual(await response.json(),defaultContent);
   assert.match(await(await app.request('/admin')).text(),/id="auth-form"/);

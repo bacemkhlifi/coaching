@@ -6,4 +6,9 @@ const extra={
 };
 import {messages} from './messages.mjs';
 const discard={fr:'Quitter sans enregistrer vos modifications ?',en:'Leave without saving your changes?',ar:'هل تريد المغادرة دون حفظ التغييرات؟'};
-export const translations=Object.fromEntries(['fr','en','ar'].map(lang=>[lang,{...base[lang],...extra[lang],...messages[lang],discardChanges:discard[lang]}]));
+const headings={
+  fr:{goalsTitle:'Programmes de coaching sportif',toolsTitle:'Calcul de l’IMC et des calories',faqTitle:'Questions sur le coaching'},
+  en:{goalsTitle:'Personal training programs',toolsTitle:'BMI and calorie calculators',faqTitle:'Personal training questions'},
+  ar:{goalsTitle:'برامج التدريب الرياضي',toolsTitle:'حساب مؤشر كتلة الجسم والسعرات الحرارية',faqTitle:'أسئلة عن التدريب'}
+};
+export const translations=Object.fromEntries(['fr','en','ar'].map(lang=>[lang,{...base[lang],...extra[lang],...messages[lang],...headings[lang],discardChanges:discard[lang]}]));
