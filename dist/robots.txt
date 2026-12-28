@@ -1,0 +1,8 @@
+User-agent: facebookexternalhit
+User-agent: Facebot
+User-agent: WhatsApp
+User-agent: meta-externalfetcher
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api/admin/
