@@ -35,7 +35,7 @@ function renderContent(){
   const faqs=$('faq-list');faqs.replaceChildren();for(const item of copy.faq){const details=document.createElement('details'),summary=document.createElement('summary'),answer=document.createElement('p');details.className='faq-item';summary.textContent=item.question;answer.textContent=item.answer;details.append(summary,answer);faqs.append(details);}
   for(const [id,key]of [['programs','programs'],['approach','about'],['faq','faq']])$(id).hidden=!content.sections[key];
   $('tools').hidden=!content.sections.bilan&&!content.sections.calories;
-  document.querySelectorAll('.desktop-nav a').forEach(link=>{const target=link.getAttribute('href').slice(1);link.hidden=$(target).hidden;});
+  document.querySelectorAll('.desktop-nav a[href^="#"]').forEach(link=>{const target=link.getAttribute('href').slice(1);link.hidden=$(target).hidden;});
   document.querySelector('[data-calculator=bilan]').hidden=!content.sections.bilan;document.querySelector('[data-calculator=calorie]').hidden=!content.sections.calories;
   if((activeCalculator==='bilan'&&!content.sections.bilan)||(activeCalculator==='calorie'&&!content.sections.calories))setCalculator(content.sections.bilan?'bilan':'calorie');
 }

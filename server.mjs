@@ -56,7 +56,7 @@ export async function createCoachServer({dataDirectory=path.join(project,'.local
         if(!/^\/media\/[a-f0-9-]{36}\.(jpg|png|webp)$/.test(pathname)){json(res,404,{error:'notFound'});return;}
         await sendFile(req,res,path.join(store.directory,'uploads',path.basename(pathname)));return;
       }
-      const relative=['/en','/ar','/en/','/ar/'].includes(pathname)?'index.html':pathname.replace(/^\/+/, '')||'index.html',root=path.join(project,'dist'),file=path.resolve(root,relative),inside=path.relative(root,file);
+      const relative=['/en','/ar','/en/','/ar/'].includes(pathname)?'index.html':/^\/(exercices|(en|ar)\/exercises)\/?$/.test(pathname)?pathname.replace(/^\/|\/$/g,'')+'/index.html':pathname.replace(/^\/+/, '')||'index.html',root=path.join(project,'dist'),file=path.resolve(root,relative),inside=path.relative(root,file);
       if(inside.startsWith('..')||path.isAbsolute(inside)||relative.split(/[\\/]/).some(part=>part.startsWith('.'))){json(res,404,{error:'notFound'});return;}
       if(!(await stat(file)).isFile())throw Object.assign(new Error('notFound'),{code:'ENOENT'});await sendFile(req,res,file);
     }catch(error){

@@ -56,6 +56,16 @@ La page d’accueil contient des métadonnées Open Graph et Twitter dans sa ré
 
 Messenger et Facebook conservent parfois un ancien aperçu en cache. Le [Sharing Debugger de Meta](https://developers.facebook.com/tools/debug/) permet de demander une nouvelle lecture du lien. Aucun message n’est envoyé automatiquement pour tester le partage.
 
+## Exercices en 3D
+
+La page des exercices existe en trois langues : `/exercices/`, `/en/exercises/` et `/ar/exercises/`. Son code est dans `exercises/`, et le résultat, prêt à servir, dans `dist/`. Netlify ne reconstruit pas cette partie : après un changement, exécutez `npm ci`, `npm run check` puis `npm run build` dans `exercises/`, et enregistrez aussi les fichiers produits dans `dist/`.
+
+- Séances, séries et répétitions : `exercises/src/session.mjs`
+- Noms, muscles et ordre des exercices : `exercises/src/catalog.mjs`
+- Textes en français, anglais et arabe : `exercises/src/words.mjs`
+
+Reconstruisez aussi ces pages si l’en-tête ou le pied de page de l’accueil change. Les réponses du visiteur restent dans l’adresse de la page ; elles ne sont pas enregistrées.
+
 ## Vérifications et développement
 
 `npm test` exécute les tests des calculs, des traductions, du contrôle d’accès, des sauvegardes, des images, de la persistance et des conflits de version. La vérification navigateur a couvert les trois langues sur ordinateur et téléphone, ainsi que l’importation d’une photo et la sauvegarde de descriptions, du contact et de la visibilité des sections dans une copie temporaire.
