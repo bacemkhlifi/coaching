@@ -30,7 +30,7 @@ test('The app can be installed: pages, manifests, icons and links',async t=>{
     assert.deepEqual([app.id,app.name,app.start_url,app.display,app.lang],['/','Coach Rabii',HOME[lang],'standalone',lang]);
     for(const icon of app.icons)assert.equal(await size(icon.src),icon.sizes);
     for(const page of [HOME[lang],{fr:'/exercices/',en:'/en/exercises/',ar:'/ar/exercises/'}[lang]]){
-      const other=await (await fetch(base+page)).text();assert.equal(other.split(`href="${PATHS[lang]}"`).length,3,page);assert.equal(other.split('rel="manifest"').length,2);assert.ok(other.includes(`href="/app-${lang}.webmanifest"`),page);
+      const other=await (await fetch(base+page)).text();assert.equal(other.split(`href="${PATHS[lang]}"`).length-1,page===HOME[lang]?2:3,page);assert.equal(other.split('rel="manifest"').length,2);assert.ok(other.includes(`href="/app-${lang}.webmanifest"`),page);
     }
   }
   assert.equal(await size('/assets/icon-180.png'),'180x180');

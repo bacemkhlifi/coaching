@@ -1,5 +1,5 @@
 // Every exercise, in page order. Names and muscles were written for this site; no outside data is used.
-// id | French | English | Arabic | equipment | sessions | main muscles | other muscles | camera: height, distance, angle, tilt, forward | extra search words
+// id | French | English | Arabic | equipment (free and gym are both shown as gym) | sessions | main muscles | other muscles | camera: height, distance, angle, tilt, forward | extra search words
 const TEXT = `
 squat|Squat|Squat|سكوات|body|legs|quads glutes|adductors core|.86 3.75 40 9|air squat flexion القرفصاء
 bench|Développé couché|Bench press|ضغط الصدر بالبار|free|push|chest|triceps shoulders|.62 4.1 48 20|barbell بنش برس
@@ -80,9 +80,30 @@ climber|Mountain climber|Mountain climber|متسلق الجبل|body|core|core|s
 birddog|Bird dog|Bird dog|مدّ الذراع والساق المتعاكستين|body|core|core lowback|glutes shoulders|.4 4 66 10|équilibre
 superman|Superman|Superman|سوبرمان|body|core|lowback|glutes hams|.2 4.1 128 20|dos
 backext|Extension lombaire au banc|Back extension|تمديد أسفل الظهر على المقعد|body|core|lowback|glutes hams|.8 4.5 74 8|hyperextension
+dbohp|Développé épaules debout aux haltères|Standing dumbbell press|ضغط الكتفين وقوفًا بالدمبل|free|push|shoulders|triceps core|1.1 4.8 34 6|overhead press
+floorpress|Développé au sol aux haltères|Dumbbell floor press|ضغط الصدر على الأرض بالدمبل|free|push|chest|triceps shoulders|.36 3.8 52 20|floor
+widepu|Pompe prise large|Wide push-up|ضغط بيدين متباعدتين|body|push|chest|shoulders triceps|.3 3.75 48 9 .1|pompes écartées
+kneepu|Pompe sur les genoux|Knee push-up|ضغط على الركبتين|body|push|chest|triceps shoulders|.32 3.4 56 9 .05|pompes facile easy
+pikepu|Pompe pike|Pike push-up|ضغط بايك للكتفين|body|push|shoulders|triceps chest|.48 3.9 66 8|pompes épaules
+kickback|Kickback triceps|Triceps kickback|ركلة خلفية للترايسبس بالدمبل|free|push|triceps||.75 3.9 66 9 -.1|haltères extension arrière
+revpushdown|Extension triceps en supination|Reverse-grip pushdown|دفع الترايسبس بقبضة معكوسة|gym|push|triceps|forearms|1.08 4.8 112 8 .3|poulie cable
+underrow|Rowing à la barre en supination|Underhand barbell row|سحب بالبار بقبضة معكوسة|free|pull|back|biceps lowback|.75 4.3 58 10|bent over yates
+underpd|Tirage poitrine en supination|Underhand pulldown|سحب علوي بقبضة معكوسة|gym|pull|back|biceps forearms|1.12 4.9 146 10 .25|lat machine
+revcurl|Curl inversé|Reverse curl|ثني الذراعين بقبضة معكوسة|free|pull|forearms|biceps|.9 4 36 8|barre avant-bras
+inclinecurl|Curl incliné aux haltères|Incline dumbbell curl|ثني البايسبس على مقعد مائل|free|pull|biceps|forearms|.72 4.1 52 10 -.1|banc
+dbrdl|Soulevé de terre roumain aux haltères|Dumbbell Romanian deadlift|الرفعة الرومانية بالدمبل|free|legs|hams glutes|lowback forearms|.84 4.3 52 9|jambes tendues
+snowangel|Ange inversé|Reverse snow angel|الملاك المعكوس|body|pull|back|shoulders lowback|.2 4.5 128 24 -.2|dos sans matériel
+wraise|Superman avec tirage|Superman pull|سوبرمان مع سحب الذراعين|body|pull|back|shoulders lowback|.2 4.5 128 24 -.2|dos sans matériel w
+sumosquat|Squat sumo|Sumo squat|سكوات سومو|body|legs|quads glutes adductors|core|.82 3.8 34 8|plié jambes écartées
+bwcalf|Mollets debout sans charge|Bodyweight calf raise|رفع السمانة بوزن الجسم|body|legs|calves||.9 3.9 118 7|extension pointe des pieds
+singlebridge|Pont fessier sur une jambe|Single-leg glute bridge|جسر الأرداف بساق واحدة|body|legs|glutes|hams core|.34 3.95 74 12 -.1|relevé de bassin
+donkeykick|Donkey kick|Donkey kick|ركلة خلفية على أربع|body|legs|glutes|hams core|.42 3.7 66 10 -.15|fessiers quatre pattes
+deadbug|Dead bug|Dead bug|الحشرة الميتة|body|core|core||.35 4.15 60 16|gainage dos au sol
+revcrunch|Crunch inversé|Reverse crunch|طحن البطن العكسي|body|core|core||.32 3.5 64 13 -.05|abdominaux bas
+flutter|Battements de jambes|Flutter kicks|رفرفة الساقين|body|core|core|quads|.28 3.9 62 14 .1|abdominaux ciseaux
 `;
 const words = (s) => s.split(' ').filter(Boolean);
 export const LIST = TEXT.trim().split('\n').map((line) => {
   const [id, fr, en, ar, group, sessions, main, also, camera, extra] = line.split('|'), [y, dist, angle, high, z = 0] = camera.split(' ').map(Number);
-  return { id, name: { fr, en, ar }, group, sessions: words(sessions), main: words(main), also: words(also), extra, view: { look: [0, y, z], dist, angle, high, floor: id === 'crossover' ? 1.75 : group === 'body' ? 1.3 : 1.55, floorZ: z } };
+  return { id, name: { fr, en, ar }, group: group === 'body' ? 'body' : 'gym', sessions: words(sessions), main: words(main), also: words(also), extra, view: { look: [0, y, z], dist, angle, high, floor: id === 'crossover' ? 1.75 : group === 'body' ? 1.3 : 1.55, floorZ: z } };
 });

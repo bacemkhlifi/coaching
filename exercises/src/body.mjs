@@ -9,9 +9,10 @@ export function readBody(buffer) {
   for (let i = 0; i < count; i++) for (let a = 0; a < 3; a++) { xyz[i * 3 + a] = (p[i * 4 + a] / 32767) * 2; nor[i * 3 + a] = n[i * 4 + a] / 127; }
   const shared = { position: new Float32BufferAttribute(xyz, 3), normal: new Float32BufferAttribute(nor, 3), skinIndex: new BufferAttribute(si, 4), skinWeight: new BufferAttribute(sw, 4, true) }, sharedIndex = new BufferAttribute(index, 1);
   return { count, xyz, si, sw, index, geometry(main, also, colours) {
-    const g = new BufferGeometry(), c = new Uint8Array(count * 4).fill(255), of = (list, i) => Math.max(0, ...list.map((m) => mus[i * ROOM + MUSCLES.indexOf(m)] / 255));
-    for (let i = 0; i < count; i++) { const a = of(main, i), b = of(also, i) * (1 - a); for (let k = 0; k < 3; k++) c[i * 4 + k] = Math.round(255 * Math.sqrt(colours.skin[k] * (1 - a - b) + colours.main[k] * a + colours.also[k] * b)); }
+    const g = new BufferGeometry(), c = new Uint8Array(count * 4).fill(255), mains = main.map((m) => MUSCLES.indexOf(m)), others = also.map((m) => MUSCLES.indexOf(m));
+    const of = (list, i) => { let v = 0; for (const m of list) v = Math.max(v, mus[i * ROOM + m]); return v / 255; }, plain = colours.skin.map((x) => Math.round(255 * Math.sqrt(x)));
+    for (let i = 0; i < count; i++) { const a = of(mains, i), b = of(others, i) * (1 - a); if (!a && !b) { c.set(plain, i * 4); continue; } for (let k = 0; k < 3; k++) c[i * 4 + k] = Math.round(255 * Math.sqrt(colours.skin[k] * (1 - a - b) + colours.main[k] * a + colours.also[k] * b)); }
     for (const a in shared) g.setAttribute(a, shared[a]); g.setAttribute('color', new BufferAttribute(c, 4, true));
     g.setIndex(sharedIndex); return g;
-  } };
+  }, /** Frees the colours only: the other figures still use the rest. */ free(g) { for (const a in shared) g.deleteAttribute(a); g.setIndex(null); g.dispose(); } };
 }

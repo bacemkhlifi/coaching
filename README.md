@@ -60,11 +60,12 @@ Messenger et Facebook conservent parfois un ancien aperçu en cache. Le [Sharing
 
 La page des exercices existe en trois langues : `/exercices/`, `/en/exercises/` et `/ar/exercises/`. Son code est dans `exercises/`, et le résultat, prêt à servir, dans `dist/`. Netlify ne reconstruit pas cette partie : après un changement, exécutez `npm ci`, `npm run check` puis `npm run build` dans `exercises/`, et enregistrez aussi les fichiers produits dans `dist/`.
 
-- Séances, séries et répétitions : `exercises/src/session.mjs`
+- Séances, séries et répétitions : `exercises/src/session.mjs`. Chaque place d’une séance a plusieurs exercices possibles, séparés par « / » ; le site en choisit un à chaque nouvelle séance
+- Mouvements : `exercises/src/moves.mjs`, `gym.mjs`, `more.mjs` et `extra.mjs` ; matériel : `gear.mjs`. `node check.mjs` mesure chaque mouvement
 - Noms, muscles et ordre des exercices : `exercises/src/catalog.mjs`
 - Textes en français, anglais et arabe : `exercises/src/words.mjs`
 
-Reconstruisez aussi ces pages si l’en-tête ou le pied de page de l’accueil change. Les réponses du visiteur restent dans l’adresse de la page ; elles ne sont pas enregistrées.
+Reconstruisez aussi ces pages si l’en-tête ou le pied de page de l’accueil change. Les réponses du visiteur restent dans l’adresse de la page. Les séances qu’il enregistre, avec leurs dates, restent dans son navigateur (`localStorage`, clé `rk-workouts`, code dans `exercises/src/saved.mjs`) ; rien n’est envoyé au serveur.
 
 ## Installer le site comme une application
 

@@ -4,12 +4,13 @@ import { gunzipSync } from 'node:zlib';
 import { Vector3 } from 'three';
 import { readBody } from './src/body.mjs';
 import { MORE } from './src/more.mjs';
+import { EXTRA } from './src/extra.mjs';
 import { GYM } from './src/gym.mjs';
 import { HEADS, MOVES, ORDER } from './src/moves.mjs';
 const f = gunzipSync(readFileSync('../dist/exercises-3d/body.dat')), b = readBody(f.buffer.slice(f.byteOffset, f.byteOffset + f.length)); let bad = 0;
 const ang = (a, m, c) => Math.round((a.clone().sub(m).angleTo(c.clone().sub(m)) * 180) / Math.PI);
-const FEET = ['footL', 'footR'], PLANTED = { dblunge: [], bulgarian: FEET, calf: ['toeL', 'toeR'], seatedcalf: ['toeL', 'toeR'], abduction: [], adduction: [], legraise: ['handL'], hangknee: [], hangleg: [], chinup: [], dips: [], climber: ['handL', 'handR'], superman: [], inclinepu: ['handL', 'toeL'], declinepu: ['handL', 'toeL'], diamond: ['handL', 'toeL'], lyingcurl: ['handL'], cablekick: ['footR'], birddog: [], jack: [], pushup: ['handL', 'handR', 'toeL', 'toeR'], squat: FEET, lunge: [], pullup: [], extension: ['handL', 'handR'], legcurl: ['handL', 'handR'], legpress: ['handL', 'handR'] };
-for (const [name, m] of Object.entries({ ...MOVES, ...GYM, ...MORE })) {
+const FEET = ['footL', 'footR'], PLANTED = { widepu: ['handL', 'toeL'], kneepu: ['handL', 'footL'], pikepu: ['handL', 'toeL'], snowangel: [], wraise: [], bwcalf: ['toeL', 'toeR'], singlebridge: ['footL', 'handL'], donkeykick: ['handL', 'handR'], deadbug: [], revcrunch: ['handL'], flutter: ['handL'], dblunge: [], bulgarian: FEET, calf: ['toeL', 'toeR'], seatedcalf: ['toeL', 'toeR'], abduction: [], adduction: [], legraise: ['handL'], hangknee: [], hangleg: [], chinup: [], dips: [], climber: ['handL', 'handR'], superman: [], inclinepu: ['handL', 'toeL'], declinepu: ['handL', 'toeL'], diamond: ['handL', 'toeL'], lyingcurl: ['handL'], cablekick: ['footR'], birddog: [], jack: [], pushup: ['handL', 'handR', 'toeL', 'toeR'], squat: FEET, lunge: [], pullup: [], extension: ['handL', 'handR'], legcurl: ['handL', 'handR'], legpress: ['handL', 'handR'] };
+for (const [name, m] of Object.entries({ ...MOVES, ...GYM, ...MORE, ...EXTRA })) {
   let miss = 0, low = 9, jump = 0, prev, hold = 0; const j = { knee: [180, 0], elbow: [180, 0] }, at = {};
   for (let k = 0; k <= 40; k++) {
     const { o, miss: q } = m.pose((k / 40) % 1); miss = Math.max(miss, q); for (const [a, g] of o.grips ?? []) hold = Math.max(hold, a.distanceTo(g));
