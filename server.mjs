@@ -7,7 +7,7 @@ import {Store,equalSecret,verifyPassword} from './lib/store.mjs';
 import {renderPublicPage} from './lib/public-page.mjs';
 
 const project=fileURLToPath(new URL('.',import.meta.url));
-const types={'.xml':'application/xml','.txt':'text/plain','.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp'};
+const types={'.xml':'application/xml','.webmanifest':'application/manifest+json','.txt':'text/plain','.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp'};
 const MAX_PHOTO=4*1024*1024;
 export async function createCoachServer({dataDirectory=path.join(project,'.local-data')}={}){
   const store=await new Store(dataDirectory).init();const sessions=new Map(),attempts=new Map();
@@ -56,7 +56,7 @@ export async function createCoachServer({dataDirectory=path.join(project,'.local
         if(!/^\/media\/[a-f0-9-]{36}\.(jpg|png|webp)$/.test(pathname)){json(res,404,{error:'notFound'});return;}
         await sendFile(req,res,path.join(store.directory,'uploads',path.basename(pathname)));return;
       }
-      const relative=['/en','/ar','/en/','/ar/'].includes(pathname)?'index.html':/^\/(exercices|(en|ar)\/exercises)\/?$/.test(pathname)?pathname.replace(/^\/|\/$/g,'')+'/index.html':pathname.replace(/^\/+/, '')||'index.html',root=path.join(project,'dist'),file=path.resolve(root,relative),inside=path.relative(root,file);
+      const relative=['/en','/ar','/en/','/ar/'].includes(pathname)?'index.html':/^\/(exercices|installer|(en|ar)\/(exercises|install))\/?$/.test(pathname)?pathname.replace(/^\/|\/$/g,'')+'/index.html':pathname.replace(/^\/+/, '')||'index.html',root=path.join(project,'dist'),file=path.resolve(root,relative),inside=path.relative(root,file);
       if(inside.startsWith('..')||path.isAbsolute(inside)||relative.split(/[\\/]/).some(part=>part.startsWith('.'))){json(res,404,{error:'notFound'});return;}
       if(!(await stat(file)).isFile())throw Object.assign(new Error('notFound'),{code:'ENOENT'});await sendFile(req,res,file);
     }catch(error){

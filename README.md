@@ -66,6 +66,16 @@ La page des exercices existe en trois langues : `/exercices/`, `/en/exercises/` 
 
 Reconstruisez aussi ces pages si l’en-tête ou le pied de page de l’accueil change. Les réponses du visiteur restent dans l’adresse de la page ; elles ne sont pas enregistrées.
 
+## Installer le site comme une application
+
+Les pages `/installer/`, `/en/install/` et `/ar/install/` expliquent comment ajouter le site à l’écran d’accueil. Il n’y a pas de service worker : une connexion reste nécessaire.
+
+- Textes : `install/words.mjs`
+- Page et manifestes : `install/render.mjs`
+- Comportement et style : `dist/installer/`
+
+Après un changement dans `install/`, du logo, de l’en-tête ou du pied de page de l’accueil, exécutez `npm run build:install` et enregistrez les fichiers produits dans `dist/`.
+
 ## Vérifications et développement
 
 `npm test` exécute les tests des calculs, des traductions, du contrôle d’accès, des sauvegardes, des images, de la persistance et des conflits de version. La vérification navigateur a couvert les trois langues sur ordinateur et téléphone, ainsi que l’importation d’une photo et la sauvegarde de descriptions, du contact et de la visibilité des sections dans une copie temporaire.

@@ -3,12 +3,13 @@ import { translations } from '../dist/ui.mjs';
 import { LIST } from './src/catalog.mjs';
 import { AREAS, GROUPS, PATHS, QUESTIONS, SESSIONS, WORDS } from './src/words.mjs';
 const safe = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const HOME = { fr: '/', en: '/en/', ar: '/ar/' }, SITE = 'https://coachrabii.tn', LOCALE = { fr: 'fr_TN', en: 'en_US', ar: 'ar_TN' };
+const INSTALL = { fr: '/installer/', en: '/en/install/', ar: '/ar/install/' }, HOME = { fr: '/', en: '/en/', ar: '/ar/' }, SITE = 'https://coachrabii.tn', LOCALE = { fr: 'fr_TN', en: 'en_US', ar: 'ar_TN' };
 /** The home page's own header or footer, translated, with links that lead back to it. */
 const frame = (html, lang) => html
   .replace(/(data-i18n="([^"]+)"[^>]*>)[^<]*/g, (_, tag, key) => tag + safe(translations[lang][key]))
   .replace(/aria-label="[^"]+" data-i18n-aria="([^"]+)"/g, (_, key) => `aria-label="${safe(translations[lang][key])}"`)
   .replace(/ data-i18n="[^"]+"/g, '').replace(/href="#home"/g, `href="${HOME[lang]}"`).replace(/href="#/g, `href="${HOME[lang]}#`)
+  .replace(/data-install href="[^"]+"/g, `href="${INSTALL[lang]}"`)
   .replace(/data-exercises href="[^"]+"/g, `href="${PATHS[lang]}" aria-current="page"`)
   .replace(/href="[^"]+" data-language="(fr|en|ar)" aria-current="[^"]+"/g, (_, code) => `href="${PATHS[code]}" data-language="${code}" aria-current="${code === lang ? 'page' : 'false'}"`);
 export function renderExercises(home, lang) {
@@ -25,7 +26,7 @@ export function renderExercises(home, lang) {
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#292c31"><title>${safe(w.title)}</title>
 ${[meta('description', w.description, 'name'), meta('robots', 'index,follow,max-image-preview:large', 'name'), `<link rel="canonical" href="${url}">`, ...Object.entries({ ...PATHS, 'x-default': PATHS.fr }).map(([c, p]) => `<link rel="alternate" hreflang="${c}" href="${SITE}${p}">`),
     meta('og:type', 'website'), meta('og:site_name', 'Rabii Khlifi'), meta('og:title', w.title), meta('og:description', w.description), meta('og:url', url), meta('og:locale', LOCALE[lang]), meta('og:image', `${SITE}/assets/rabii-share.jpg`), meta('og:image:width', '895'), meta('og:image:height', '1163'), meta('twitter:card', 'summary_large_image', 'name')].join('\n')}
-${home.match(/<link rel="icon"[\s\S]*?<link rel="stylesheet" href="\/styles\.css">/)[0]}<link rel="stylesheet" href="/exercises-3d/page.css"><script type="module" src="/exercises-3d/page.mjs"></script>
+${home.match(/<link rel="icon"[\s\S]*?<link rel="stylesheet" href="\/styles\.css">/)[0].replace('/app-fr.webmanifest', `/app-${lang}.webmanifest`)}<link rel="stylesheet" href="/exercises-3d/page.css"><script type="module" src="/exercises-3d/page.mjs"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">${safe(w.skip)}</a>
